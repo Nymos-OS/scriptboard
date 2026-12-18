@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { getAnalysis, parseScript, runBreakdown } from './api'
 import Dashboard from './Dashboard'
+import ScheduleView from './ScheduleView'
 import { downloadCsv } from './csv'
 import { INT_EXT_LABEL, TIME_LABEL, stripClass } from './labels'
 import type { Analysis, Scene, Screenplay } from './types'
@@ -22,7 +23,7 @@ export default function App() {
   const [error, setError] = useState<string | null>(null)
   const [open, setOpen] = useState<number | null>(null)
   const [dragging, setDragging] = useState(false)
-  const [tab, setTab] = useState<'table' | 'analysis'>('table')
+  const [tab, setTab] = useState<'table' | 'analysis' | 'schedule'>('table')
   const [analysis, setAnalysis] = useState<Analysis | null>(null)
 
   // 시나리오가 바뀔 때마다(업로드, 브레이크다운 후) 분석을 다시 계산한다
@@ -121,9 +122,12 @@ export default function App() {
           <div className="tabs">
             <button className={tab === 'table' ? 'on' : ''} onClick={() => setTab('table')}>브레이크다운 표</button>
             <button className={tab === 'analysis' ? 'on' : ''} onClick={() => setTab('analysis')}>분석</button>
+            <button className={tab === 'schedule' ? 'on' : ''} onClick={() => setTab('schedule')}>촬영 스케줄</button>
           </div>
 
-          {tab === 'analysis' ? (
+          {tab === 'schedule' ? (
+            <ScheduleView sp={sp} onPickScene={pickScene} />
+          ) : tab === 'analysis' ? (
             analysis ? <Dashboard a={analysis} onPickScene={pickScene} /> : <div className="empty">분석 중…</div>
           ) : sp.scenes.length === 0 ? (
             <div className="empty">씬을 찾지 못했어요. 씬 헤딩이 <code>S#1. 카페 / 낮</code> 또는 <code>INT. CAFE - DAY</code> 형식인지 확인해 주세요.</div>

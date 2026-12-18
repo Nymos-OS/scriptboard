@@ -4,13 +4,14 @@ from __future__ import annotations
 
 from typing import Literal
 
-from fastapi import FastAPI, File, HTTPException, Query, UploadFile
+from fastapi import Body, FastAPI, File, HTTPException, Query, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 
 import anthropic
 from dotenv import load_dotenv
 
 from .analysis import Analysis, analyze
+from .schedule import Schedule, build_schedule
 from .breakdown import BreakdownError, extract_breakdown
 from .parsers import parse_screenplay
 from .parsers.pdf import parse_pdf
@@ -82,3 +83,12 @@ def breakdown(screenplay: Screenplay) -> Screenplay:
 def analysis(screenplay: Screenplay) -> Analysis:
     """인물별 대사량, 장소/시간 분포, 감정 곡선 (브레이크다운 후에 채워짐)."""
     return analyze(screenplay)
+
+
+@app.post("/api/schedule", response_model=Schedule)
+def schedule(
+    screenplay: Screenplay = Body(...),
+    pages_per_day: float = Query(5.0, gt=0, le=20, description="하루 촬영 분량 (표준 시나리오 쪽수)"),
+) -> Schedule:
+    """같은 장소를 몰아 찍고 배우 대기일을 줄이는 촬영 순서 초안."""
+    return build_schedule(screenplay, pages_per_day)

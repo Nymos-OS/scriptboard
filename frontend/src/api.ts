@@ -1,4 +1,4 @@
-import type { Analysis, Screenplay } from './types'
+import type { Analysis, Schedule, Screenplay } from './types'
 
 async function handle<T>(res: Response): Promise<T> {
   if (!res.ok) {
@@ -40,6 +40,16 @@ export async function runBreakdown(sp: Screenplay): Promise<Screenplay> {
 export async function getAnalysis(sp: Screenplay): Promise<Analysis> {
   return handle(
     await fetch('/api/analysis', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(sp),
+    }),
+  )
+}
+
+export async function getSchedule(sp: Screenplay, pagesPerDay: number): Promise<Schedule> {
+  return handle(
+    await fetch(`/api/schedule?pages_per_day=${pagesPerDay}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(sp),

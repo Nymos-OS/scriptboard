@@ -62,3 +62,14 @@ export interface Analysis {
   characters: CharacterStat[]; locations: CountItem[]; time_of_day: CountItem[]; int_ext: CountItem[]
   scenes: ScenePoint[]; has_tension: boolean
 }
+
+export interface Strip {
+  index: number; number: string | null; heading: string; location: string
+  int_ext: IntExt; time_of_day: TimeOfDay; eighths: number; pages: string; cast: string[]
+}
+export interface ShootDay { day: number; strips: Strip[]; eighths: number; pages: string; locations: string[] }
+export interface CastDays { name: string; work_days: number[]; first: number; last: number; hold_days: number }
+export interface Schedule {
+  days: ShootDay[]; total_days: number; total_pages: string; location_moves: number
+  cast: CastDays[]; total_hold_days: number
+}
