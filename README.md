@@ -15,6 +15,7 @@ backend/
       fountain.py      Fountain 파서
       korean.py        한국어 시나리오 파서
       detect.py        형식 자동 감지
+    breakdown.py       LLM 브레이크다운 추출
     main.py            FastAPI 서버
   tests/               pytest + 샘플 시나리오
 frontend/              React (2단계에서 시작)
@@ -28,12 +29,15 @@ cd backend
 py -3.12 -m venv .venv
 .venv\Scripts\Activate.ps1
 pip install -r requirements.txt
+copy .env.example .env             # ANTHROPIC_API_KEY 넣기 (cinemood 키 그대로 써도 됨)
 
 pytest                              # 테스트
 uvicorn app.main:app --reload       # 서버: http://127.0.0.1:8000/docs
 ```
 
 `/docs`에서 `POST /api/parse`에 `tests/samples/korean_sample.txt`를 올려보면 결과 JSON을 볼 수 있다.
+그 JSON을 그대로 `POST /api/breakdown`에 보내면 씬마다 소품, 의상, 분장, 차량, 특수효과, 보조출연이 채워진다.
+모델은 `.env`의 `LLM_MODEL`로 바꾼다 (없으면 `claude-opus-5-5`).
 
 ## 지원하는 한국어 형식
 

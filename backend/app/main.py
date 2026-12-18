@@ -7,8 +7,14 @@ from typing import Literal
 from fastapi import FastAPI, File, HTTPException, Query, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 
+import anthropic
+from dotenv import load_dotenv
+
+from .breakdown import BreakdownError, extract_breakdown
 from .parsers import parse_screenplay
 from .schema import Screenplay
+
+load_dotenv()  # backend/.env의 ANTHROPIC_API_KEY, LLM_MODEL
 
 app = FastAPI(title="Scriptboard", version="0.1.0")
 
@@ -46,3 +52,20 @@ async def parse(
     if len(data) > MAX_BYTES:
         raise HTTPException(413, "파일이 너무 커요 (최대 2MB)")
     return parse_screenplay(_decode(data), fmt)
+
+
+@app.post("/api/breakdown", response_model=Screenplay)
+def breakdown(screenplay: Screenplay) -> Screenplay:
+    """/api/parse 결과를 그대로 보내면 씬마다 breakdown을 채워서 돌려준다."""
+    try:
+        return extract_breakdown(screenplay)
+    except BreakdownError as e:
+        raise HTTPException(502, str(e)) from e
+    except anthropic.AuthenticationError as e:
+        raise HTTPException(500, "ANTHROPIC_API_KEY를 확인해 주세요") from e
+    except anthropic.RateLimitError as e:
+        raise HTTPException(429, "요청이 너무 많아요. 잠시 후 다시 시도해 주세요") from e
+    except anthropic.APIStatusError as e:
+        raise HTTPException(502, f"LLM 호출 실패 ({e.status_code})") from e
+    except anthropic.APIConnectionError as e:
+        raise HTTPException(502, "LLM 서버에 연결하지 못했어요") from e
