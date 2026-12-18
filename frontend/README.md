@@ -1,11 +1,10 @@
 # frontend
 
-2단계에서 만든다. 시작할 때 이 폴더에서:
+React + Vite + TypeScript. `/api` 요청은 개발 서버가 FastAPI(8000)로 넘겨준다.
 
 ```powershell
-npm create vite@latest . -- --template react-ts
 npm install
-npm run dev
+npm run dev     # http://localhost:5173
 ```
 
-백엔드 CORS는 `http://localhost:5173`(Vite 기본 포트)에 열려 있다.
+백엔드(`uvicorn app.main:app --reload`)가 먼저 켜져 있어야 한다.

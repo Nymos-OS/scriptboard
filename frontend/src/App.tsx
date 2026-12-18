@@ -1,0 +1,185 @@
+import { useState } from 'react'
+import { parseScript, runBreakdown } from './api'
+import { downloadCsv } from './csv'
+import { INT_EXT_LABEL, TIME_LABEL, stripClass } from './labels'
+import type { Breakdown, Scene, Screenplay } from './types'
+
+const BREAKDOWN_COLS: { key: keyof Omit<Breakdown, 'notes'>; label: string }[] = [
+  { key: 'props', label: '소품' },
+  { key: 'costumes', label: '의상' },
+  { key: 'makeup', label: '분장' },
+  { key: 'vehicles', label: '차량' },
+  { key: 'sfx', label: '특수효과' },
+  { key: 'extras', label: '보조출연' },
+]
+
+export default function App() {
+  const [fileName, setFileName] = useState<string | null>(null)
+  const [sp, setSp] = useState<Screenplay | null>(null)
+  const [busy, setBusy] = useState<'parse' | 'breakdown' | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [open, setOpen] = useState<number | null>(null)
+  const [dragging, setDragging] = useState(false)
+
+  async function handleFile(file: File) {
+    setError(null)
+    setBusy('parse')
+    setFileName(file.name)
+    setOpen(null)
+    try {
+      setSp(await parseScript(file))
+    } catch (e) {
+      setSp(null)
+      setError((e as Error).message)
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  async function handleBreakdown() {
+    if (!sp) return
+    setError(null)
+    setBusy('breakdown')
+    try {
+      setSp(await runBreakdown(sp))
+    } catch (e) {
+      setError((e as Error).message)
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  const hasBreakdown = sp?.scenes.some((s) => s.breakdown) ?? false
+  const baseName = (fileName ?? 'script').replace(/\.[^.]+$/, '')
+
+  return (
+    <div className="app">
+      <header>
+        <h1>Scriptboard</h1>
+        <p className="sub">시나리오를 올리면 씬별 브레이크다운을 만들어줘요</p>
+      </header>
+
+      <label
+        className={`drop ${dragging ? 'dragging' : ''}`}
+        onDragOver={(e) => { e.preventDefault(); setDragging(true) }}
+        onDragLeave={() => setDragging(false)}
+        onDrop={(e) => {
+          e.preventDefault()
+          setDragging(false)
+          const f = e.dataTransfer.files[0]
+          if (f) handleFile(f)
+        }}
+      >
+        <input
+          type="file"
+          accept=".txt,.fountain,.spmd"
+          onChange={(e) => { const f = e.target.files?.[0]; if (f) handleFile(f); e.target.value = '' }}
+        />
+        {busy === 'parse' ? '읽는 중…' : fileName ? <>📄 {fileName} <span className="muted">· 다른 파일로 바꾸기</span></> : <>시나리오 파일을 끌어다 놓거나 <u>클릭해서 선택</u> <span className="muted">(.txt, .fountain)</span></>}
+      </label>
+
+      {error && <div className="error">⚠️ {error}</div>}
+
+      {sp && (
+        <>
+          <section className="summary">
+            <div className="stats">
+              {sp.title && <strong className="title">{sp.title}</strong>}
+              <span>{sp.format === 'korean' ? '한국어 형식' : 'Fountain'}</span>
+              <span>씬 {sp.scenes.length}개</span>
+              <span>인물 {sp.characters.length}명</span>
+              <span>장소 {sp.locations.length}곳</span>
+            </div>
+            <div className="actions">
+              <button className="primary" onClick={handleBreakdown} disabled={busy !== null || sp.scenes.length === 0}>
+                {busy === 'breakdown' ? '분석 중… (씬 수에 따라 수십 초)' : hasBreakdown ? '브레이크다운 다시 만들기' : '✨ 브레이크다운 만들기'}
+              </button>
+              <button onClick={() => downloadCsv(sp.scenes, baseName)} disabled={sp.scenes.length === 0}>
+                CSV 내보내기
+              </button>
+            </div>
+          </section>
+
+          {sp.scenes.length === 0 ? (
+            <div className="empty">씬을 찾지 못했어요. 씬 헤딩이 <code>S#1. 카페 / 낮</code> 또는 <code>INT. CAFE - DAY</code> 형식인지 확인해 주세요.</div>
+          ) : (
+            <div className="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>씬</th>
+                    <th>장소</th>
+                    <th>실내외</th>
+                    <th>시간</th>
+                    <th>인물</th>
+                    {BREAKDOWN_COLS.map((c) => <th key={c.key}>{c.label}</th>)}
+                    <th>메모</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {sp.scenes.map((s) => (
+                    <SceneRow key={s.index} scene={s} open={open === s.index} onToggle={() => setOpen(open === s.index ? null : s.index)} loading={busy === 'breakdown'} />
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+          <p className="legend">
+            줄 색은 스트립보드 관례를 따라요:
+            <span className="chip strip-day-int">낮 실내</span>
+            <span className="chip strip-day-ext">낮 실외</span>
+            <span className="chip strip-night-int">밤 실내</span>
+            <span className="chip strip-night-ext">밤 실외</span>
+          </p>
+        </>
+      )}
+    </div>
+  )
+}
+
+function Tags({ items, loading }: { items: string[] | undefined; loading: boolean }) {
+  if (loading) return <span className="skeleton" />
+  if (!items || items.length === 0) return <span className="muted">-</span>
+  return <>{items.map((t, i) => <span key={i} className="tag">{t}</span>)}</>
+}
+
+function SceneRow({ scene: s, open, onToggle, loading }: { scene: Scene; open: boolean; onToggle: () => void; loading: boolean }) {
+  const b = s.breakdown
+  const showLoading = loading && !b
+  return (
+    <>
+      <tr className={`row ${stripClass(s.int_ext, s.time_of_day)}`} onClick={onToggle}>
+        <td className="num">{open ? '▾' : '▸'} {s.number ?? s.index + 1}</td>
+        <td>
+          <div className="loc">{s.location}</div>
+          {s.sub_location && <div className="muted small">{s.sub_location}</div>}
+        </td>
+        <td>{INT_EXT_LABEL[s.int_ext]}</td>
+        <td>{s.time_raw ?? TIME_LABEL[s.time_of_day]}</td>
+        <td>{s.characters.length ? s.characters.join(', ') : <span className="muted">-</span>}</td>
+        {BREAKDOWN_COLS.map((c) => <td key={c.key}><Tags items={b?.[c.key]} loading={showLoading} /></td>)}
+        <td className="small">{showLoading ? <span className="skeleton" /> : b?.notes ?? <span className="muted">-</span>}</td>
+      </tr>
+      {open && (
+        <tr className="detail">
+          <td colSpan={6 + BREAKDOWN_COLS.length}>
+            <div className="script">
+              <div className="heading">{s.heading}</div>
+              {s.elements.map((e, i) =>
+                e.type === 'dialogue' ? (
+                  <div key={i} className="dialogue">
+                    <span className="who">{e.character}{e.extension && `(${e.extension})`}</span>
+                    {e.parenthetical && <span className="paren">({e.parenthetical})</span>}
+                    <span className="line">{e.text}</span>
+                  </div>
+                ) : (
+                  <div key={i} className={e.type}>{e.text}</div>
+                ),
+              )}
+            </div>
+          </td>
+        </tr>
+      )}
+    </>
+  )
+}
