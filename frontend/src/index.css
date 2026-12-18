@@ -36,7 +36,8 @@ header h1 { margin: 0; font-size: 28px; letter-spacing: -0.02em; }
 .table-wrap { overflow-x: auto; background: #fff; border-radius: 12px; border: 1px solid var(--line); }
 table { width: 100%; border-collapse: collapse; font-size: 14px; }
 th { position: sticky; top: 0; background: #fafaf9; text-align: left; font-weight: 600; padding: 10px 12px; border-bottom: 1px solid var(--line); white-space: nowrap; }
-td { padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+td { padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; min-width: 72px; word-break: keep-all; }
+td:nth-child(-n+5) { white-space: nowrap; }
 tr.row { cursor: pointer; }
 tr.row:hover td { filter: brightness(0.97); }
 .num { font-weight: 700; white-space: nowrap; }
