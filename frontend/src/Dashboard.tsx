@@ -30,7 +30,13 @@ export default function Dashboard({ a, onPickScene }: { a: Analysis; onPickScene
       </div>
 
       <section className="card wide">
-        <h3>감정 곡선 <span className="muted small">씬별 긴장도 0~10</span></h3>
+        <h3>감정 곡선 <span className="muted small">긴장도 0~10</span></h3>
+        {a.has_tension && (
+          <div className="seg-legend" style={{ marginTop: 0, marginBottom: 6 }}>
+            <span><i className="key-trend" />흐름 (앞뒤 씬 평균)</span>
+            <span><i className="key-raw" />씬별 값</span>
+          </div>
+        )}
         {a.has_tension ? (
           <TensionChart scenes={a.scenes} show={show} hide={hide} onPick={onPickScene} />
         ) : (
@@ -145,7 +151,16 @@ function TensionChart({ scenes, show, hide, onPick }: { scenes: ScenePoint[]; sh
   const x = (p: number) => L + p * (W - L - R)
   const y = (t: number) => T + (1 - t / 10) * (H - T - B)
   const path = pts.map((s, i) => `${i ? 'L' : 'M'}${x(s.position).toFixed(1)},${y(s.tension!).toFixed(1)}`).join(' ')
-  const peak = pts.reduce((m, s) => (s.tension! > (m?.tension ?? -1) ? s : m), pts[0])
+  // 씬별 값은 들쭉날쭉해서 흐름이 안 보인다. 앞뒤 씬을 묶은 이동평균으로 추세선을 그린다
+  const win = Math.max(1, Math.round(pts.length / 20))
+  const smooth = pts.map((_, i) => {
+    const part = pts.slice(Math.max(0, i - win), i + win + 1)
+    return part.reduce((acc, p) => acc + p.tension!, 0) / part.length
+  })
+  const trend = pts.map((s, i) => `${i ? 'L' : 'M'}${x(s.position).toFixed(1)},${y(smooth[i]).toFixed(1)}`).join(' ')
+  const peakIdx = smooth.reduce((m, v, i) => (v > smooth[m] ? i : m), 0)
+  const peak = pts[peakIdx]
+  const peakY = y(smooth[peakIdx] ?? 0)
   const acts = [0.25, 0.5, 0.75]
 
   function onMove(e: React.MouseEvent<SVGSVGElement>) {
@@ -175,11 +190,12 @@ function TensionChart({ scenes, show, hide, onPick }: { scenes: ScenePoint[]; sh
       ))}
       <text x={L} y={H - 8} className="axis">시작</text>
       <text x={W - R} y={H - 8} className="axis" textAnchor="end">끝</text>
-      <path d={path} className="line" />
+      <path d={path} className="line raw" />
+      {pts.length > 1 && <path d={trend} className="line" />}
       {peak && (
         <g>
-          <circle cx={x(peak.position)} cy={y(peak.tension!)} r={5} className="dot" />
-          <text x={x(peak.position)} y={y(peak.tension!) - 10} className="label" textAnchor="middle">절정 {peak.number ? `S#${peak.number}` : `${peak.index + 1}번째 씬`}</text>
+          <circle cx={x(peak.position)} cy={peakY} r={5} className="dot" />
+          <text x={x(peak.position)} y={peakY - 10} className="label" textAnchor="middle">절정 구간 {peak.number ? `S#${peak.number}` : `${peak.index + 1}번째 씬`}</text>
         </g>
       )}
       {h && (

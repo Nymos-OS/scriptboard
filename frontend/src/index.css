@@ -116,3 +116,7 @@ tr.detail td { background: #fafaf9; }
 
 .tooltip { position: fixed; z-index: 10; pointer-events: none; background: #1d1d1f; color: #fff; font-size: 12px; line-height: 1.5; padding: 8px 10px; border-radius: 8px; max-width: 360px; box-shadow: 0 4px 16px rgba(0,0,0,.18); }
 .tooltip .tt-title { font-weight: 700; }
+
+.tension .line.raw { stroke-width: 1.5; opacity: .28; }
+.seg-legend i.key-trend { width: 16px; height: 3px; border-radius: 2px; background: var(--c-blue); vertical-align: 3px; }
+.seg-legend i.key-raw { width: 16px; height: 2px; border-radius: 2px; background: var(--c-blue); opacity: .35; vertical-align: 3px; }
