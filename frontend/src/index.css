@@ -193,7 +193,7 @@ tr.detail td { background: #fafaf9; }
 .badge { padding: 2px 8px; border-radius: 999px; background: #fff7ed; color: var(--accent); border: 1px solid #fed7aa; font-size: 12px; font-weight: 600; }
 
 /* ---- 브레이크다운 직접 고치기 ---- */
-.bd-editor { margin: 0 0 14px; padding: 12px; border-radius: 8px; background: #fff; border: 1px solid var(--line); cursor: default; }
+.bd-editor { max-width: 1100px; margin: 0 0 14px; padding: 12px; border-radius: 8px; background: #fff; border: 1px solid var(--line); cursor: default; }
 .bd-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
 .bd-grid label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); }
 .bd-grid label.wide { grid-column: 1 / -1; }
