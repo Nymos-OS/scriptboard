@@ -31,7 +31,10 @@ function Figure({ x, size, label }: { x: number; size: ShotSize; label?: string 
           <ellipse cx={x + r * 0.38} cy={cy - r * 0.1} rx={r * 0.16} ry={r * 0.09} />
         </g>
       )}
-      {label && (size === 'WS' || size === 'MS' || size === 'MCU') && (
+      {label && size === 'WS' && (
+        <text x={x} y={Math.min(H - 3, bodyTop + bodyH + 9)} textAnchor="middle" className="fig-label under">{label}</text>
+      )}
+      {label && (size === 'MS' || size === 'MCU') && (
         <text x={x} y={Math.min(H - 4, bodyTop + r * 2.6)} textAnchor="middle" className="fig-label">{label}</text>
       )}
     </g>

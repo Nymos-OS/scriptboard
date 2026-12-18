@@ -175,3 +175,7 @@ tr.detail td { background: #fafaf9; }
 .frame .prop { fill: #fff; stroke: #8a8a86; stroke-width: 1.5; }
 .frame .prop-label { font-size: 9px; fill: #444; }
 .frame .move { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+/* 펼친 씬 칸에는 표의 줄바꿈 금지 규칙을 적용하지 않는다 */
+.table-wrap tr.detail td { white-space: normal; min-width: 0; max-width: none; }
+.table-wrap tr.detail .frames { max-width: 1200px; }
+.frame .fig-label.under { fill: #444; font-weight: 600; }
