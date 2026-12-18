@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
-import { getAnalysis, parseScript, runBreakdown } from './api'
+import { getAnalysis, getShotList, parseScript, runBreakdown } from './api'
+import { ShotListView } from './Storyboard'
 import Dashboard from './Dashboard'
 import ScheduleView from './ScheduleView'
 import { downloadCsv } from './csv'
 import { INT_EXT_LABEL, TIME_LABEL, stripClass } from './labels'
-import type { Analysis, Scene, Screenplay } from './types'
+import type { Analysis, Scene, Screenplay, ShotList } from './types'
 
 const BREAKDOWN_COLS: { key: 'props' | 'costumes' | 'makeup' | 'vehicles' | 'sfx' | 'extras' | 'animals'; label: string }[] = [
   { key: 'props', label: '소품' },
@@ -25,6 +26,21 @@ export default function App() {
   const [dragging, setDragging] = useState(false)
   const [tab, setTab] = useState<'table' | 'analysis' | 'schedule'>('table')
   const [analysis, setAnalysis] = useState<Analysis | null>(null)
+  const [shots, setShots] = useState<Record<number, ShotList>>({})
+  const [shotBusy, setShotBusy] = useState<number | null>(null)
+
+  async function makeShots(scene: Scene) {
+    setError(null)
+    setShotBusy(scene.index)
+    try {
+      const list = await getShotList(scene)
+      setShots((prev) => ({ ...prev, [scene.index]: list }))
+    } catch (e) {
+      setError((e as Error).message)
+    } finally {
+      setShotBusy(null)
+    }
+  }
 
   // 시나리오가 바뀔 때마다(업로드, 브레이크다운 후) 분석을 다시 계산한다
   useEffect(() => {
@@ -45,6 +61,7 @@ export default function App() {
     setBusy('parse')
     setFileName(file.name)
     setOpen(null)
+    setShots({})
     try {
       setSp(await parseScript(file))
     } catch (e) {
@@ -147,7 +164,8 @@ export default function App() {
                 </thead>
                 <tbody>
                   {sp.scenes.map((s) => (
-                    <SceneRow key={s.index} scene={s} open={open === s.index} onToggle={() => setOpen(open === s.index ? null : s.index)} loading={busy === 'breakdown'} />
+                    <SceneRow key={s.index} scene={s} open={open === s.index} onToggle={() => setOpen(open === s.index ? null : s.index)} loading={busy === 'breakdown'}
+                      shots={shots[s.index]} shotBusy={shotBusy === s.index} onMakeShots={() => makeShots(s)} />
                   ))}
                 </tbody>
               </table>
@@ -172,7 +190,10 @@ function Tags({ items, loading }: { items: string[] | undefined; loading: boolea
   return <>{items.map((t, i) => <span key={i} className="tag">{t}</span>)}</>
 }
 
-function SceneRow({ scene: s, open, onToggle, loading }: { scene: Scene; open: boolean; onToggle: () => void; loading: boolean }) {
+function SceneRow({ scene: s, open, onToggle, loading, shots, shotBusy, onMakeShots }: {
+  scene: Scene; open: boolean; onToggle: () => void; loading: boolean
+  shots?: ShotList; shotBusy: boolean; onMakeShots: () => void
+}) {
   const b = s.breakdown
   const showLoading = loading && !b
   return (
@@ -206,6 +227,13 @@ function SceneRow({ scene: s, open, onToggle, loading }: { scene: Scene; open: b
                 ),
               )}
             </div>
+            <div className="shot-actions">
+              <button onClick={onMakeShots} disabled={shotBusy}>
+                {shotBusy ? '샷 설계 중…' : shots ? '🎥 샷리스트 다시 만들기' : '🎥 샷리스트 + 콘티 만들기'}
+              </button>
+              {!shots && !shotBusy && <span className="muted small">이 씬만 Claude에 보내요 (몇 초, 약 1원)</span>}
+            </div>
+            {shots && <ShotListView list={shots} cast={s.characters} />}
           </td>
         </tr>
       )}

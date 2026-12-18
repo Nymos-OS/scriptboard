@@ -73,3 +73,12 @@ export interface Schedule {
   days: ShootDay[]; total_days: number; total_pages: string; location_moves: number
   cast: CastDays[]; total_hold_days: number
 }
+
+export type ShotSize = 'EWS' | 'WS' | 'MS' | 'MCU' | 'CU' | 'ECU' | 'INSERT'
+export type Angle = 'eye' | 'high' | 'low' | 'overhead' | 'dutch'
+export type Movement = 'static' | 'pan' | 'tilt' | 'dolly_in' | 'dolly_out' | 'track' | 'handheld' | 'crane'
+export interface Shot {
+  shot: number; size: ShotSize; angle: Angle; movement: Movement; lens_mm: number
+  subjects: string[]; description: string; covers: string; seconds: number
+}
+export interface ShotList { scene_index: number; approach: string; shots: Shot[] }

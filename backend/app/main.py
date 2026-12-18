@@ -11,11 +11,12 @@ import anthropic
 from dotenv import load_dotenv
 
 from .analysis import Analysis, analyze
+from .shotlist import ShotList, make_shotlist
 from .schedule import Schedule, build_schedule
 from .breakdown import BreakdownError, extract_breakdown
 from .parsers import parse_screenplay
 from .parsers.pdf import parse_pdf
-from .schema import Screenplay
+from .schema import Scene, Screenplay
 
 load_dotenv()  # backend/.env의 ANTHROPIC_API_KEY, LLM_MODEL
 
@@ -62,11 +63,10 @@ async def parse(
     return parse_screenplay(_decode(data), fmt)
 
 
-@app.post("/api/breakdown", response_model=Screenplay)
-def breakdown(screenplay: Screenplay) -> Screenplay:
-    """/api/parse 결과를 그대로 보내면 씬마다 breakdown을 채워서 돌려준다."""
+def _call_llm(fn, *args):
+    """LLM 호출 에러를 사용자에게 보여줄 메시지로 바꾼다."""
     try:
-        return extract_breakdown(screenplay)
+        return fn(*args)
     except BreakdownError as e:
         raise HTTPException(502, str(e)) from e
     except anthropic.AuthenticationError as e:
@@ -77,6 +77,18 @@ def breakdown(screenplay: Screenplay) -> Screenplay:
         raise HTTPException(502, f"LLM 호출 실패 ({e.status_code})") from e
     except anthropic.APIConnectionError as e:
         raise HTTPException(502, "LLM 서버에 연결하지 못했어요") from e
+
+
+@app.post("/api/breakdown", response_model=Screenplay)
+def breakdown(screenplay: Screenplay) -> Screenplay:
+    """/api/parse 결과를 그대로 보내면 씬마다 breakdown을 채워서 돌려준다."""
+    return _call_llm(extract_breakdown, screenplay)
+
+
+@app.post("/api/shotlist", response_model=ShotList)
+def shotlist(scene: Scene) -> ShotList:
+    """씬 하나의 샷리스트 (샷 사이즈, 앵글, 렌즈, 카메라 무빙)."""
+    return _call_llm(make_shotlist, scene)
 
 
 @app.post("/api/analysis", response_model=Analysis)
