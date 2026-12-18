@@ -1,16 +1,18 @@
-import { useState } from 'react'
-import { parseScript, runBreakdown } from './api'
+import { useEffect, useState } from 'react'
+import { getAnalysis, parseScript, runBreakdown } from './api'
+import Dashboard from './Dashboard'
 import { downloadCsv } from './csv'
 import { INT_EXT_LABEL, TIME_LABEL, stripClass } from './labels'
-import type { Breakdown, Scene, Screenplay } from './types'
+import type { Analysis, Scene, Screenplay } from './types'
 
-const BREAKDOWN_COLS: { key: keyof Omit<Breakdown, 'notes'>; label: string }[] = [
+const BREAKDOWN_COLS: { key: 'props' | 'costumes' | 'makeup' | 'vehicles' | 'sfx' | 'extras' | 'animals'; label: string }[] = [
   { key: 'props', label: '소품' },
   { key: 'costumes', label: '의상' },
   { key: 'makeup', label: '분장' },
   { key: 'vehicles', label: '차량' },
   { key: 'sfx', label: '특수효과' },
   { key: 'extras', label: '보조출연' },
+  { key: 'animals', label: '동물' },
 ]
 
 export default function App() {
@@ -20,6 +22,22 @@ export default function App() {
   const [error, setError] = useState<string | null>(null)
   const [open, setOpen] = useState<number | null>(null)
   const [dragging, setDragging] = useState(false)
+  const [tab, setTab] = useState<'table' | 'analysis'>('table')
+  const [analysis, setAnalysis] = useState<Analysis | null>(null)
+
+  // 시나리오가 바뀔 때마다(업로드, 브레이크다운 후) 분석을 다시 계산한다
+  useEffect(() => {
+    if (!sp) { setAnalysis(null); return }
+    let alive = true
+    getAnalysis(sp).then((a) => alive && setAnalysis(a)).catch(() => alive && setAnalysis(null))
+    return () => { alive = false }
+  }, [sp])
+
+  function pickScene(index: number) {
+    setTab('table')
+    setOpen(index)
+    setTimeout(() => document.getElementById(`scene-${index}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50)
+  }
 
   async function handleFile(file: File) {
     setError(null)
@@ -100,7 +118,14 @@ export default function App() {
             </div>
           </section>
 
-          {sp.scenes.length === 0 ? (
+          <div className="tabs">
+            <button className={tab === 'table' ? 'on' : ''} onClick={() => setTab('table')}>브레이크다운 표</button>
+            <button className={tab === 'analysis' ? 'on' : ''} onClick={() => setTab('analysis')}>분석</button>
+          </div>
+
+          {tab === 'analysis' ? (
+            analysis ? <Dashboard a={analysis} onPickScene={pickScene} /> : <div className="empty">분석 중…</div>
+          ) : sp.scenes.length === 0 ? (
             <div className="empty">씬을 찾지 못했어요. 씬 헤딩이 <code>S#1. 카페 / 낮</code> 또는 <code>INT. CAFE - DAY</code> 형식인지 확인해 주세요.</div>
           ) : (
             <div className="table-wrap">
@@ -124,13 +149,13 @@ export default function App() {
               </table>
             </div>
           )}
-          <p className="legend">
+          {tab === 'table' && <p className="legend">
             줄 색은 스트립보드 관례를 따라요:
             <span className="chip strip-day-int">낮 실내</span>
             <span className="chip strip-day-ext">낮 실외</span>
             <span className="chip strip-night-int">밤 실내</span>
             <span className="chip strip-night-ext">밤 실외</span>
-          </p>
+          </p>}
         </>
       )}
     </div>
@@ -148,7 +173,7 @@ function SceneRow({ scene: s, open, onToggle, loading }: { scene: Scene; open: b
   const showLoading = loading && !b
   return (
     <>
-      <tr className={`row ${stripClass(s.int_ext, s.time_of_day)}`} onClick={onToggle}>
+      <tr id={`scene-${s.index}`} className={`row ${stripClass(s.int_ext, s.time_of_day)}`} onClick={onToggle}>
         <td className="num">{open ? '▾' : '▸'} {s.number ?? s.index + 1}</td>
         <td>
           <div className="loc">{s.location}</div>

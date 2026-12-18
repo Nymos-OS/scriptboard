@@ -54,7 +54,11 @@ class Breakdown(BaseModel):
     vehicles: list[str] = Field(default_factory=list)       # 차량
     sfx: list[str] = Field(default_factory=list)            # 특수효과
     extras: list[str] = Field(default_factory=list)         # 보조출연
+    animals: list[str] = Field(default_factory=list)        # 동물 (애니멀 랭글러가 따로 관리)
     notes: str | None = None
+    # 분석용: 씬의 긴장도(0~10)와 정서를 한 단어로. 감정 곡선에 쓴다
+    tension: int | None = None
+    mood: str | None = None
 
 
 class Scene(BaseModel):

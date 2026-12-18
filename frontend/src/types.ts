@@ -19,7 +19,10 @@ export interface Breakdown {
   vehicles: string[]
   sfx: string[]
   extras: string[]
+  animals: string[]
   notes: string | null
+  tension: number | null
+  mood: string | null
 }
 
 export interface Scene {
@@ -46,4 +49,16 @@ export interface Screenplay {
   scenes: Scene[]
   characters: string[]
   locations: string[]
+}
+
+export interface CharacterStat { name: string; lines: number; words: number; scenes: number; first_scene: number }
+export interface CountItem { label: string; count: number }
+export interface ScenePoint {
+  index: number; number: string | null; heading: string; length: number
+  position: number; tension: number | null; mood: string | null
+}
+export interface Analysis {
+  scene_count: number; character_count: number; location_count: number; dialogue_ratio: number
+  characters: CharacterStat[]; locations: CountItem[]; time_of_day: CountItem[]; int_ext: CountItem[]
+  scenes: ScenePoint[]; has_tension: boolean
 }

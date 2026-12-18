@@ -10,6 +10,7 @@ from fastapi.middleware.cors import CORSMiddleware
 import anthropic
 from dotenv import load_dotenv
 
+from .analysis import Analysis, analyze
 from .breakdown import BreakdownError, extract_breakdown
 from .parsers import parse_screenplay
 from .parsers.pdf import parse_pdf
@@ -75,3 +76,9 @@ def breakdown(screenplay: Screenplay) -> Screenplay:
         raise HTTPException(502, f"LLM 호출 실패 ({e.status_code})") from e
     except anthropic.APIConnectionError as e:
         raise HTTPException(502, "LLM 서버에 연결하지 못했어요") from e
+
+
+@app.post("/api/analysis", response_model=Analysis)
+def analysis(screenplay: Screenplay) -> Analysis:
+    """인물별 대사량, 장소/시간 분포, 감정 곡선 (브레이크다운 후에 채워짐)."""
+    return analyze(screenplay)

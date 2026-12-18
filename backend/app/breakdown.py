@@ -27,7 +27,12 @@ SYSTEM_PROMPT = """너는 영화 조감독(1st AD)이다. 시나리오 씬을 �
 - vehicles: 화면에 나오는 차량
 - sfx: 특수효과 (비, 연기, 폭발, 불 등). 조명 연출은 넣지 않는다
 - extras: 대사 없는 보조출연 (예: "관객 20명", "행인")
+- animals: 화면에 나오는 동물 (예: "사냥개 강아지들", "멧돼지"). 동물은 props에 넣지 않는다
 - notes: 제작팀이 미리 준비해야 할 실무 사항만 한 문장으로 (예: "영사기 실제 구동 필요", "우천 대비"). 대부분의 씬은 null이다. 시나리오 표기, 씬 번호, 편집 전환, 해석에 대한 의견은 쓰지 않는다
+
+분석용으로 두 가지를 더 매긴다:
+- tension: 이 씬의 극적 긴장도. 0(평온, 일상) ~ 10(절정, 생사가 걸린 순간) 정수
+- mood: 씬의 정서를 시나리오와 같은 언어의 한 단어로 (예: 불안, 그리움, 분노 / dread, longing, rage)
 
 규칙:
 - 시나리오에 적혀 있거나 강하게 암시된 것만 쓴다. 추측해서 채우지 않는다.
@@ -47,7 +52,10 @@ class SceneBreakdown(BaseModel):
     vehicles: list[str]
     sfx: list[str]
     extras: list[str]
+    animals: list[str]
     notes: str | None
+    tension: int
+    mood: str
 
 
 class BreakdownResult(BaseModel):

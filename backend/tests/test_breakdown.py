@@ -27,7 +27,7 @@ class FakeMessages:
         # 요청에 들어간 scene_index를 읽어서 그대로 돌려준다
         import re
         idx = [int(m) for m in re.findall(r"\[scene_index=(\d+)\]", kwargs["messages"][0]["content"])]
-        parsed = BreakdownResult(scenes=[SceneBreakdown(scene_index=i, props=[f"소품{i}"], costumes=[], makeup=[], vehicles=[], sfx=[], extras=[], notes=None) for i in idx])
+        parsed = BreakdownResult(scenes=[SceneBreakdown(scene_index=i, props=[f"소품{i}"], costumes=[], makeup=[], vehicles=[], sfx=[], extras=[], animals=[], notes=None, tension=i, mood="calm") for i in idx])
         return SimpleNamespace(stop_reason=self.stop_reason, parsed_output=parsed)
 
 

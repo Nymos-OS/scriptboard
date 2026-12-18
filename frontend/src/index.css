@@ -72,3 +72,47 @@ tr.detail td { background: #fafaf9; }
 .script .who { font-weight: 700; margin-right: 8px; }
 .script .paren { color: var(--muted); margin-right: 6px; }
 .script .transition { text-align: right; margin: 6px 0; font-weight: 600; }
+
+/* ---------- 탭 ---------- */
+.tabs { display: flex; gap: 4px; margin: 8px 0 12px; border-bottom: 1px solid var(--line); }
+.tabs button { padding: 8px 14px; border: none; background: none; cursor: pointer; color: var(--muted); border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.tabs button.on { color: #1d1d1f; border-bottom-color: var(--accent); font-weight: 600; }
+
+/* ---------- 대시보드 ---------- */
+.viz-root {
+  --c-blue: #257de0; --c-orange: #f47230; --c-aqua: #00b894; --c-yellow: #f2a600;
+  --c-magenta: #ee7fac; --c-gray: #b5b5b0; --text-secondary: #666;
+}
+.dash { display: flex; flex-direction: column; gap: 16px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
+.tile { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 16px; }
+.tile-value { font-size: 28px; font-weight: 700; letter-spacing: -0.02em; }
+.tile-label { color: var(--text-secondary); font-size: 13px; margin-top: 2px; }
+.card { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; }
+.card h3 { margin: 0 0 12px; font-size: 15px; }
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 16px; }
+
+.hbars { display: flex; flex-direction: column; gap: 4px; }
+.hbar-row { display: grid; grid-template-columns: 150px 1fr; align-items: center; gap: 10px; padding: 2px 0; cursor: default; }
+.hbar-row:hover .hbar { filter: brightness(0.9); }
+.hbar-label { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: right; }
+.hbar-track { display: flex; align-items: center; gap: 6px; height: 18px; }
+.hbar { height: 14px; background: var(--c-blue); border-radius: 0 4px 4px 0; min-width: 2px; }
+.hbar-value { font-size: 12px; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+
+.seg { display: flex; gap: 2px; height: 22px; }
+.seg-part { height: 100%; border-radius: 4px; min-width: 3px; }
+.seg-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 10px; font-size: 13px; }
+.seg-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+
+.tension { width: 100%; height: auto; display: block; cursor: crosshair; }
+.tension .grid { stroke: #ececea; stroke-width: 1; }
+.tension .ref { stroke: var(--text-secondary); stroke-width: 1.5; stroke-dasharray: 6 4; opacity: .5; }
+.tension .axis { font-size: 11px; fill: var(--text-secondary); }
+.tension .label { font-size: 12px; fill: #1d1d1f; font-weight: 600; }
+.tension .line { fill: none; stroke: var(--c-blue); stroke-width: 2; stroke-linejoin: round; }
+.tension .dot { fill: var(--c-blue); stroke: #fff; stroke-width: 2; }
+.tension .cross { stroke: #1d1d1f; stroke-width: 1; opacity: .35; }
+
+.tooltip { position: fixed; z-index: 10; pointer-events: none; background: #1d1d1f; color: #fff; font-size: 12px; line-height: 1.5; padding: 8px 10px; border-radius: 8px; max-width: 360px; box-shadow: 0 4px 16px rgba(0,0,0,.18); }
+.tooltip .tt-title { font-weight: 700; }

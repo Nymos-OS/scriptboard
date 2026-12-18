@@ -5,7 +5,7 @@ const cell = (v: string) => `"${v.replace(/"/g, '""')}"`
 const list = (xs: string[] | undefined) => (xs ?? []).join(', ')
 
 export function toCsv(scenes: Scene[]): string {
-  const header = ['씬', '장소', '세부 장소', '실내외', '시간', '인물', '소품', '의상', '분장', '차량', '특수효과', '보조출연', '메모']
+  const header = ['씬', '장소', '세부 장소', '실내외', '시간', '인물', '소품', '의상', '분장', '차량', '특수효과', '보조출연', '동물', '메모', '긴장도', '정서']
   const rows = scenes.map((s) => {
     const b = s.breakdown
     return [
@@ -15,8 +15,8 @@ export function toCsv(scenes: Scene[]): string {
       INT_EXT_LABEL[s.int_ext],
       s.time_raw ?? TIME_LABEL[s.time_of_day],
       s.characters.join(', '),
-      list(b?.props), list(b?.costumes), list(b?.makeup), list(b?.vehicles), list(b?.sfx), list(b?.extras),
-      b?.notes ?? '',
+      list(b?.props), list(b?.costumes), list(b?.makeup), list(b?.vehicles), list(b?.sfx), list(b?.extras), list(b?.animals),
+      b?.notes ?? '', b?.tension != null ? String(b.tension) : '', b?.mood ?? '',
     ]
   })
   // BOM을 붙여야 엑셀에서 한글이 안 깨진다
