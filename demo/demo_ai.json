@@ -1,0 +1,594 @@
+{
+  "generatedBy": "hand-written sample (run build_demo --llm to regenerate with Claude)",
+  "breakdowns": {
+    "0": {
+      "props": [
+        "사다리",
+        "'폐관 D-3' 현수막",
+        "현수막 끈"
+      ],
+      "costumes": [
+        "지연: 작업용 점퍼",
+        "민수: 극장 유니폼 조끼"
+      ],
+      "makeup": [],
+      "vehicles": [],
+      "sfx": [
+        "바람(송풍기)"
+      ],
+      "extras": [
+        "행인 3~4명"
+      ],
+      "animals": [],
+      "notes": "사다리 안전 요원 대기. 간판 앞 도로 통제 필요",
+      "tension": 3,
+      "mood": "담담함"
+    },
+    "1": {
+      "props": [
+        "표 뭉치",
+        "매출 장부",
+        "손글씨 시간표",
+        "장바구니(대파)"
+      ],
+      "costumes": [
+        "순자: 꽃무늬 블라우스, 조끼"
+      ],
+      "makeup": [
+        "순자: 노인 분장"
+      ],
+      "vehicles": [],
+      "sfx": [],
+      "extras": [],
+      "animals": [],
+      "notes": "매표소 유리 금 간 효과는 미술팀 시트지로 처리",
+      "tension": 2,
+      "mood": "따뜻함"
+    },
+    "2": {
+      "props": [
+        "35mm 영사기 2대",
+        "필름 깡통",
+        "찢어진 필름 롤",
+        "스플라이서"
+      ],
+      "costumes": [
+        "민수: 땀에 젖은 반팔 티셔츠"
+      ],
+      "makeup": [
+        "민수: 이마 땀"
+      ],
+      "vehicles": [],
+      "sfx": [],
+      "extras": [],
+      "animals": [],
+      "notes": "영사기 대여/고증 확인. 좁은 공간이라 소형 장비 위주",
+      "tension": 4,
+      "mood": "긴장"
+    },
+    "3": {
+      "props": [
+        "재개발 조감도 모형",
+        "극장 열쇠 꾸러미"
+      ],
+      "costumes": [
+        "박 사장: 정장, 금시계",
+        "지연: 단정한 재킷"
+      ],
+      "makeup": [],
+      "vehicles": [],
+      "sfx": [],
+      "extras": [],
+      "animals": [],
+      "notes": "창밖 크레인은 실제 공사 현장 뷰가 보이는 사무실 섭외 또는 합성",
+      "tension": 5,
+      "mood": "대립"
+    },
+    "4": {
+      "props": [
+        "전단지 뭉치",
+        "테이프",
+        "생선 좌판",
+        "떡 시루"
+      ],
+      "costumes": [
+        "떡집 주인: 앞치마"
+      ],
+      "makeup": [],
+      "vehicles": [],
+      "sfx": [
+        "떡집 김(스팀)"
+      ],
+      "extras": [
+        "시장 상인과 손님 20명"
+      ],
+      "animals": [],
+      "notes": "시장 상인회 촬영 협조 및 영업시간 피해 촬영",
+      "tension": 3,
+      "mood": "씁쓸함"
+    },
+    "5": {
+      "props": [
+        "손전등",
+        "드라이버",
+        "공구함"
+      ],
+      "costumes": [],
+      "makeup": [],
+      "vehicles": [],
+      "sfx": [],
+      "extras": [],
+      "animals": [],
+      "notes": "객석 조명은 손전등 위주 로우키. 의자 삐걱 소리 현장 녹음",
+      "tension": 5,
+      "mood": "쓸쓸함"
+    },
+    "6": {
+      "props": [
+        "라면 냄비",
+        "가스레인지",
+        "아버지 사진 액자",
+        "극장 열쇠 꾸러미",
+        "휴대폰(연체 문자 화면)"
+      ],
+      "costumes": [
+        "지연: 집에서 입는 후드티"
+      ],
+      "makeup": [],
+      "vehicles": [],
+      "sfx": [
+        "냄비 끓어 넘침"
+      ],
+      "extras": [],
+      "animals": [],
+      "notes": "휴대폰 화면은 인서트용 그래픽 준비",
+      "tension": 6,
+      "mood": "불안"
+    },
+    "7": {
+      "props": [
+        "캔커피 2개"
+      ],
+      "costumes": [
+        "지연: 카디건",
+        "민수: 점퍼"
+      ],
+      "makeup": [],
+      "vehicles": [],
+      "sfx": [],
+      "extras": [],
+      "animals": [],
+      "notes": "원경 타워크레인 불빛 필요. 옥상 난간 안전 확인",
+      "tension": 4,
+      "mood": "그리움"
+    },
+    "8": {
+      "props": [
+        "버스 정류장 벤치",
+        "극장 표",
+        "장바구니와 쏟아지는 채소"
+      ],
+      "costumes": [
+        "순자: 외출복, 스카프"
+      ],
+      "makeup": [
+        "순자: 노인 분장"
+      ],
+      "vehicles": [
+        "시내버스"
+      ],
+      "sfx": [
+        "안개(포그머신)"
+      ],
+      "extras": [
+        "버스 승객 5명"
+      ],
+      "animals": [],
+      "notes": "버스 회사 섭외. 순자 넘어지는 동작은 대역 또는 매트",
+      "tension": 6,
+      "mood": "걱정"
+    },
+    "9": {
+      "props": [
+        "35mm 영사기",
+        "타버린 모터"
+      ],
+      "costumes": [
+        "민수: 땀에 젖은 반팔 티셔츠"
+      ],
+      "makeup": [],
+      "vehicles": [],
+      "sfx": [
+        "영사기 연기",
+        "스파크"
+      ],
+      "extras": [],
+      "animals": [],
+      "notes": "연기 효과 시 화재 안전 요원 필수",
+      "tension": 8,
+      "mood": "절망"
+    },
+    "10": {
+      "props": [
+        "표 뭉치",
+        "지폐",
+        "찢는 표"
+      ],
+      "costumes": [
+        "박 사장: 캐주얼 차림",
+        "지연: 극장 유니폼"
+      ],
+      "makeup": [],
+      "vehicles": [],
+      "sfx": [],
+      "extras": [
+        "줄 선 관객 30명 (학생, 가족, 노인)"
+      ],
+      "animals": [],
+      "notes": "보조출연 다수. 일요일 오후 분위기 의상 통일 공지",
+      "tension": 7,
+      "mood": "감동"
+    },
+    "11": {
+      "props": [
+        "영화 상영 화면",
+        "관객석 표 한 장"
+      ],
+      "costumes": [
+        "관객 의상 다양하게"
+      ],
+      "makeup": [],
+      "vehicles": [],
+      "sfx": [
+        "화면 끊김(영사 조명 컷)"
+      ],
+      "extras": [
+        "관객 80명 (만석)"
+      ],
+      "animals": [],
+      "notes": "만석 보조출연 최대 인원. 스크린 영상 저작권 확인된 소스 사용",
+      "tension": 8,
+      "mood": "설렘"
+    },
+    "12": {
+      "props": [
+        "35mm 영사기",
+        "필름 롤",
+        "핸드폰 플래시 수십 개"
+      ],
+      "costumes": [
+        "민수: 땀에 젖은 반팔 티셔츠"
+      ],
+      "makeup": [
+        "민수: 땀 분장"
+      ],
+      "vehicles": [],
+      "sfx": [],
+      "extras": [
+        "객석 관객 (창 너머 원경)"
+      ],
+      "animals": [],
+      "notes": "영사실 창 너머 객석 플래시는 S#12와 같은 날 연속 촬영",
+      "tension": 9,
+      "mood": "벅참"
+    },
+    "13": {
+      "props": [
+        "스크린 엔딩 크레딧 영상",
+        "극장 표"
+      ],
+      "costumes": [],
+      "makeup": [],
+      "vehicles": [],
+      "sfx": [],
+      "extras": [
+        "관객 80명 (만석)"
+      ],
+      "animals": [],
+      "notes": "S#12와 같은 세팅. 박수 소리 현장 녹음",
+      "tension": 9,
+      "mood": "카타르시스"
+    },
+    "14": {
+      "props": [
+        "극장 열쇠 꾸러미",
+        "필름 깡통 4개",
+        "간판 조명"
+      ],
+      "costumes": [
+        "박 사장: 코트",
+        "지연: 극장 유니폼 위 점퍼"
+      ],
+      "makeup": [],
+      "vehicles": [
+        "박 사장 승용차"
+      ],
+      "sfx": [
+        "간판 불 순차 소등"
+      ],
+      "extras": [],
+      "animals": [],
+      "notes": "간판 조명 순차 소등은 조명팀 디머 큐 준비",
+      "tension": 7,
+      "mood": "여운"
+    }
+  },
+  "shots": {
+    "0": {
+      "scene_index": 0,
+      "approach": "극장 외관을 넓게 보여주며 '마지막'이라는 사실을 현수막으로 전달한다. 사다리 위아래 두 사람의 거리를 앵글로 대비시킨다.",
+      "shots": [
+        {
+          "shot": 1,
+          "size": "EWS",
+          "angle": "low",
+          "movement": "tilt",
+          "lens_mm": 24,
+          "subjects": [
+            "지연",
+            "민수"
+          ],
+          "description": "간판에서 틸트 다운해 사다리 위 지연과 아래 민수를 한 프레임에 담는다.",
+          "covers": "낡은 간판에 '폐관 D-3' 현수막",
+          "seconds": 8
+        },
+        {
+          "shot": 2,
+          "size": "INSERT",
+          "angle": "eye",
+          "movement": "static",
+          "lens_mm": 50,
+          "subjects": [
+            "'폐관 D-3' 현수막"
+          ],
+          "description": "바람에 펄럭이는 현수막 글씨 인서트.",
+          "covers": "현수막이 펄럭인다",
+          "seconds": 3
+        },
+        {
+          "shot": 3,
+          "size": "MS",
+          "angle": "high",
+          "movement": "static",
+          "lens_mm": 35,
+          "subjects": [
+            "민수"
+          ],
+          "description": "사다리 위 지연 시점에서 내려다본 민수.",
+          "covers": "누나, 그거 비뚤어졌어",
+          "seconds": 4
+        },
+        {
+          "shot": 4,
+          "size": "MCU",
+          "angle": "low",
+          "movement": "static",
+          "lens_mm": 50,
+          "subjects": [
+            "지연"
+          ],
+          "description": "올려다본 지연. 하늘을 배경으로.",
+          "covers": "비뚤어진 게 우리 극장답지",
+          "seconds": 4
+        },
+        {
+          "shot": 5,
+          "size": "WS",
+          "angle": "eye",
+          "movement": "static",
+          "lens_mm": 35,
+          "subjects": [
+            "지연",
+            "민수"
+          ],
+          "description": "반듯해진 현수막 아래 두 사람.",
+          "covers": "현수막이 반듯해진다",
+          "seconds": 5
+        }
+      ]
+    },
+    "7": {
+      "scene_index": 7,
+      "approach": "두 사람을 작게, 도시의 불빛을 크게 둔다. 대화가 깊어질수록 점점 가까이 들어간다.",
+      "shots": [
+        {
+          "shot": 1,
+          "size": "EWS",
+          "angle": "eye",
+          "movement": "static",
+          "lens_mm": 24,
+          "subjects": [
+            "지연",
+            "민수"
+          ],
+          "description": "난간에 앉은 두 사람 뒷모습과 멀리 깜빡이는 크레인 불빛.",
+          "covers": "옥상 난간에 기대 앉은 지연과 민수",
+          "seconds": 8
+        },
+        {
+          "shot": 2,
+          "size": "INSERT",
+          "angle": "eye",
+          "movement": "static",
+          "lens_mm": 85,
+          "subjects": [
+            "캔커피"
+          ],
+          "description": "캔커피를 건네는 손.",
+          "covers": "캔커피 두 개를 꺼내 하나를 건넨다",
+          "seconds": 3
+        },
+        {
+          "shot": 3,
+          "size": "MS",
+          "angle": "eye",
+          "movement": "dolly_in",
+          "lens_mm": 50,
+          "subjects": [
+            "민수",
+            "지연"
+          ],
+          "description": "투샷으로 천천히 달리 인.",
+          "covers": "영사기사는 관객을 한 번도 못 본다고",
+          "seconds": 12
+        },
+        {
+          "shot": 4,
+          "size": "CU",
+          "angle": "eye",
+          "movement": "static",
+          "lens_mm": 85,
+          "subjects": [
+            "지연"
+          ],
+          "description": "아버지 이야기에 미소 짓는 지연.",
+          "covers": "그래서 좋다고 했지, 아빠는",
+          "seconds": 4
+        },
+        {
+          "shot": 5,
+          "size": "CU",
+          "angle": "eye",
+          "movement": "static",
+          "lens_mm": 85,
+          "subjects": [
+            "민수"
+          ],
+          "description": "민수의 대답.",
+          "covers": "뒤통수가 웃으면 알 수 있대",
+          "seconds": 4
+        }
+      ]
+    },
+    "11": {
+      "scene_index": 11,
+      "approach": "만석 객석을 스크린 쪽에서 잡아 관객의 얼굴을 주인공으로 만든다. 화면이 끊기는 순간은 객석 반응으로 보여준다.",
+      "shots": [
+        {
+          "shot": 1,
+          "size": "EWS",
+          "angle": "high",
+          "movement": "crane",
+          "lens_mm": 24,
+          "subjects": [
+            "순자"
+          ],
+          "description": "스크린 위치에서 크레인 다운하며 만석 객석 전체를 보여준다.",
+          "covers": "만석의 객석",
+          "seconds": 10
+        },
+        {
+          "shot": 2,
+          "size": "MS",
+          "angle": "eye",
+          "movement": "static",
+          "lens_mm": 50,
+          "subjects": [
+            "순자"
+          ],
+          "description": "7열 12번 빈자리와 그 옆 순자.",
+          "covers": "빈자리에 표 한 장을 올려 둔다",
+          "seconds": 6
+        },
+        {
+          "shot": 3,
+          "size": "CU",
+          "angle": "eye",
+          "movement": "static",
+          "lens_mm": 85,
+          "subjects": [
+            "순자"
+          ],
+          "description": "빈자리에 속삭이는 순자 얼굴에 스크린 빛이 일렁인다.",
+          "covers": "영감, 시작한다",
+          "seconds": 5
+        },
+        {
+          "shot": 4,
+          "size": "WS",
+          "angle": "eye",
+          "movement": "handheld",
+          "lens_mm": 35,
+          "subjects": [
+            "순자"
+          ],
+          "description": "화면이 끊기자 술렁이는 객석, 핸드헬드로 흔들림.",
+          "covers": "화면이 탁 끊긴다",
+          "seconds": 5
+        }
+      ]
+    },
+    "12": {
+      "scene_index": 12,
+      "approach": "좁은 영사실의 압박감을 핸드헬드와 클로즈업으로, 객석의 플래시는 작은 창 너머로만 보여줘 영사기사의 시점을 지킨다.",
+      "shots": [
+        {
+          "shot": 1,
+          "size": "MCU",
+          "angle": "eye",
+          "movement": "handheld",
+          "lens_mm": 35,
+          "subjects": [
+            "민수"
+          ],
+          "description": "땀범벅으로 롤을 거는 민수, 떨리는 손.",
+          "covers": "다음 롤을 건다. 손이 떨린다",
+          "seconds": 6
+        },
+        {
+          "shot": 2,
+          "size": "INSERT",
+          "angle": "eye",
+          "movement": "static",
+          "lens_mm": 85,
+          "subjects": [
+            "필름 롤"
+          ],
+          "description": "필름을 걸고 레버를 잡는 손 인서트.",
+          "covers": "다음 롤을 건다",
+          "seconds": 3
+        },
+        {
+          "shot": 3,
+          "size": "WS",
+          "angle": "high",
+          "movement": "static",
+          "lens_mm": 50,
+          "subjects": [
+            "관객 플래시"
+          ],
+          "description": "영사실 창 너머 객석, 플래시가 하나둘 켜진다 (민수 시점).",
+          "covers": "핸드폰 플래시를 켠다. 하나, 둘, 수십 개",
+          "seconds": 7
+        },
+        {
+          "shot": 4,
+          "size": "MS",
+          "angle": "eye",
+          "movement": "static",
+          "lens_mm": 50,
+          "subjects": [
+            "지연",
+            "민수"
+          ],
+          "description": "창 앞에 나란히 선 두 사람, 플래시 빛이 얼굴에 비친다.",
+          "covers": "다들 안 가네",
+          "seconds": 6
+        },
+        {
+          "shot": 5,
+          "size": "CU",
+          "angle": "low",
+          "movement": "dolly_in",
+          "lens_mm": 85,
+          "subjects": [
+            "민수"
+          ],
+          "description": "웃으며 레버를 올리는 민수.",
+          "covers": "영사기 레버를 올린다",
+          "seconds": 5
+        }
+      ]
+    }
+  }
+}

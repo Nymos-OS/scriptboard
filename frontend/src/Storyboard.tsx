@@ -111,3 +111,5 @@ export function ShotListView({ list, cast }: { list: ShotList; cast: string[] })
     </div>
   )
 }
+
+export const SHOT_LABELS = { size: SIZE_LABEL, angle: ANGLE_LABEL, move: MOVE_LABEL }

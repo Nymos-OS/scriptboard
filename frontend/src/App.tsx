@@ -1,21 +1,17 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { getAnalysis, getShotList, parseScript, runBreakdown } from './api'
 import { ShotListView } from './Storyboard'
 import Dashboard from './Dashboard'
 import ScheduleView from './ScheduleView'
+import PrintView from './PrintView'
 import { downloadCsv } from './csv'
-import { INT_EXT_LABEL, TIME_LABEL, stripClass } from './labels'
-import type { Analysis, Scene, Screenplay, ShotList } from './types'
+import { DEMO, loadDemo } from './demo'
+import { BREAKDOWN_COLS, INT_EXT_LABEL, TIME_LABEL, stripClass, type ListKey } from './labels'
+import { autosave, clearAutosave, downloadProject, loadAutosave, makeProject, parseProject, type Project } from './project'
+import type { Analysis, Breakdown, Scene, Schedule, Screenplay, ShotList } from './types'
 
-const BREAKDOWN_COLS: { key: 'props' | 'costumes' | 'makeup' | 'vehicles' | 'sfx' | 'extras' | 'animals'; label: string }[] = [
-  { key: 'props', label: '소품' },
-  { key: 'costumes', label: '의상' },
-  { key: 'makeup', label: '분장' },
-  { key: 'vehicles', label: '차량' },
-  { key: 'sfx', label: '특수효과' },
-  { key: 'extras', label: '보조출연' },
-  { key: 'animals', label: '동물' },
-]
+type Tab = 'table' | 'analysis' | 'schedule' | 'print'
+
 
 export default function App() {
   const [fileName, setFileName] = useState<string | null>(null)
@@ -24,10 +20,57 @@ export default function App() {
   const [error, setError] = useState<string | null>(null)
   const [open, setOpen] = useState<number | null>(null)
   const [dragging, setDragging] = useState(false)
-  const [tab, setTab] = useState<'table' | 'analysis' | 'schedule'>('table')
+  const [tab, setTab] = useState<Tab>('table')
   const [analysis, setAnalysis] = useState<Analysis | null>(null)
   const [shots, setShots] = useState<Record<number, ShotList>>({})
   const [shotBusy, setShotBusy] = useState<number | null>(null)
+  const [schedule, setSchedule] = useState<Schedule | null>(null)
+  const [perDay, setPerDay] = useState(DEMO ? 2 : 5)
+  const [schedEdited, setSchedEdited] = useState(false)
+  const [resume, setResume] = useState<Project | null>(() => (DEMO ? null : loadAutosave()))
+  const [saveWarn, setSaveWarn] = useState(false)
+  const started = useRef(false)
+
+  // 데모는 샘플 시나리오를 바로 띄운다
+  useEffect(() => {
+    if (!DEMO || started.current) return
+    started.current = true
+    setBusy('parse')
+    loadDemo()
+      .then((d) => { setFileName(d.fileName); setSp(d.plain) })
+      .catch((e) => setError((e as Error).message))
+      .finally(() => setBusy(null))
+  }, [])
+
+  // 작업 내용을 브라우저에 자동 저장 (새로고침해도 이어서)
+  useEffect(() => {
+    if (DEMO || !sp) return
+    const t = setTimeout(() => {
+      setSaveWarn(!autosave(currentProject()))
+    }, 500)
+    return () => clearTimeout(t)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sp, shots, schedule, perDay, schedEdited, fileName])
+
+  function currentProject(): Project {
+    return makeProject({ fileName, screenplay: sp!, shots, schedule, pagesPerDay: perDay, scheduleEdited: schedEdited })
+  }
+
+  function openProject(p: Project) {
+    setFileName(p.fileName)
+    setSp(p.screenplay)
+    setShots(p.shots)
+    setSchedule(p.schedule)
+    setPerDay(p.pagesPerDay)
+    setSchedEdited(p.scheduleEdited)
+    setOpen(null)
+    setResume(null)
+    setError(null)
+  }
+
+  function updateBreakdown(index: number, b: Breakdown) {
+    setSp((prev) => prev && { ...prev, scenes: prev.scenes.map((s) => (s.index === index ? { ...s, breakdown: b } : s)) })
+  }
 
   async function makeShots(scene: Scene) {
     setError(null)
@@ -58,10 +101,21 @@ export default function App() {
 
   async function handleFile(file: File) {
     setError(null)
+    if (/\.json$/i.test(file.name)) {
+      try {
+        openProject(parseProject(await file.text()))
+      } catch (e) {
+        setError((e as Error).message)
+      }
+      return
+    }
     setBusy('parse')
     setFileName(file.name)
     setOpen(null)
     setShots({})
+    setSchedule(null)
+    setSchedEdited(false)
+    setResume(null)
     try {
       setSp(await parseScript(file))
     } catch (e) {
@@ -92,10 +146,25 @@ export default function App() {
     <div className="app">
       <header>
         <h1>Scriptboard</h1>
-        <p className="sub">시나리오를 올리면 씬별 브레이크다운을 만들어줘요</p>
+        <p className="sub">시나리오를 올리면 브레이크다운, 분석, 촬영 스케줄, 샷리스트까지 만들어줘요</p>
       </header>
 
-      <label
+      {DEMO && (
+        <div className="demo-banner">
+          <b>데모 모드</b> · 직접 쓴 샘플 시나리오 「마지막 상영」과 미리 만들어 둔 AI 결과로 동작해요. 표 수정, 스트립 옮기기, 출력은 그대로 써볼 수 있어요.
+          {' '}<a href="https://github.com/Nymos-OS/scriptboard" target="_blank" rel="noreferrer">GitHub</a>
+        </div>
+      )}
+
+      {resume && !sp && (
+        <div className="resume">
+          <span>지난 작업이 남아 있어요: <b>{resume.fileName ?? resume.screenplay.title ?? '제목 없음'}</b> <span className="muted small">{resume.savedAt && new Date(resume.savedAt).toLocaleString('ko-KR')}</span></span>
+          <button className="primary" onClick={() => openProject(resume)}>이어서 하기</button>
+          <button onClick={() => { clearAutosave(); setResume(null) }}>지우기</button>
+        </div>
+      )}
+
+      {!DEMO && <label
         className={`drop ${dragging ? 'dragging' : ''}`}
         onDragOver={(e) => { e.preventDefault(); setDragging(true) }}
         onDragLeave={() => setDragging(false)}
@@ -108,11 +177,11 @@ export default function App() {
       >
         <input
           type="file"
-          accept=".txt,.fountain,.spmd,.pdf"
+          accept=".txt,.fountain,.spmd,.pdf,.json"
           onChange={(e) => { const f = e.target.files?.[0]; if (f) handleFile(f); e.target.value = '' }}
         />
-        {busy === 'parse' ? '읽는 중…' : fileName ? <>📄 {fileName} <span className="muted">· 다른 파일로 바꾸기</span></> : <>시나리오 파일을 끌어다 놓거나 <u>클릭해서 선택</u> <span className="muted">(.txt, .fountain, .pdf)</span></>}
-      </label>
+        {busy === 'parse' ? '읽는 중…' : fileName ? <>📄 {fileName} <span className="muted">· 다른 파일로 바꾸기</span></> : <>시나리오 파일을 끌어다 놓거나 <u>클릭해서 선택</u> <span className="muted">(.txt, .fountain, .pdf · 저장한 프로젝트 .json)</span></>}
+      </label>}
 
       {error && <div className="error">⚠️ {error}</div>}
 
@@ -133,17 +202,27 @@ export default function App() {
               <button onClick={() => downloadCsv(sp.scenes, baseName)} disabled={sp.scenes.length === 0}>
                 CSV 내보내기
               </button>
+              <button onClick={() => downloadProject(currentProject(), baseName)} title="브레이크다운, 샷리스트, 스케줄을 파일 하나로 저장해요. 나중에 업로드 칸에 넣으면 그대로 열려요">
+                💾 프로젝트 저장
+              </button>
             </div>
           </section>
+          {saveWarn && <p className="muted small">시나리오가 커서 브라우저 자동 저장이 안 돼요. 💾 프로젝트 저장으로 파일에 남겨 주세요.</p>}
 
           <div className="tabs">
             <button className={tab === 'table' ? 'on' : ''} onClick={() => setTab('table')}>브레이크다운 표</button>
             <button className={tab === 'analysis' ? 'on' : ''} onClick={() => setTab('analysis')}>분석</button>
             <button className={tab === 'schedule' ? 'on' : ''} onClick={() => setTab('schedule')}>촬영 스케줄</button>
+            <button className={tab === 'print' ? 'on' : ''} onClick={() => setTab('print')}>출력 (PDF)</button>
           </div>
 
-          {tab === 'schedule' ? (
-            <ScheduleView sp={sp} onPickScene={pickScene} />
+          {tab === 'print' ? (
+            <div className="print-host">
+              <PrintView sp={sp} schedule={schedule} shots={shots} onGoSchedule={() => setTab('schedule')} />
+            </div>
+          ) : tab === 'schedule' ? (
+            <ScheduleView sp={sp} sch={schedule} edited={schedEdited} perDay={perDay} onPickScene={pickScene}
+              onChange={(sc, pd, ed) => { setSchedule(sc); setPerDay(pd); setSchedEdited(ed) }} />
           ) : tab === 'analysis' ? (
             analysis ? <Dashboard a={analysis} onPickScene={pickScene} /> : <div className="empty">분석 중…</div>
           ) : sp.scenes.length === 0 ? (
@@ -165,7 +244,8 @@ export default function App() {
                 <tbody>
                   {sp.scenes.map((s) => (
                     <SceneRow key={s.index} scene={s} open={open === s.index} onToggle={() => setOpen(open === s.index ? null : s.index)} loading={busy === 'breakdown'}
-                      shots={shots[s.index]} shotBusy={shotBusy === s.index} onMakeShots={() => makeShots(s)} />
+                      shots={shots[s.index]} shotBusy={shotBusy === s.index} onMakeShots={() => makeShots(s)}
+                      onSaveBreakdown={(b) => updateBreakdown(s.index, b)} />
                   ))}
                 </tbody>
               </table>
@@ -190,10 +270,49 @@ function Tags({ items, loading }: { items: string[] | undefined; loading: boolea
   return <>{items.map((t, i) => <span key={i} className="tag">{t}</span>)}</>
 }
 
-function SceneRow({ scene: s, open, onToggle, loading, shots, shotBusy, onMakeShots }: {
+const EMPTY_BREAKDOWN: Breakdown = {
+  props: [], costumes: [], makeup: [], vehicles: [], sfx: [], extras: [], animals: [], notes: null, tension: null, mood: null,
+}
+
+function BreakdownEditor({ value, onSave, onCancel }: { value: Breakdown | null; onSave: (b: Breakdown) => void; onCancel: () => void }) {
+  const base = value ?? EMPTY_BREAKDOWN
+  const [draft, setDraft] = useState<Record<ListKey, string>>(
+    () => Object.fromEntries(BREAKDOWN_COLS.map((c) => [c.key, base[c.key].join(', ')])) as Record<ListKey, string>,
+  )
+  const [notes, setNotes] = useState(base.notes ?? '')
+  function save() {
+    const lists = Object.fromEntries(
+      BREAKDOWN_COLS.map((c) => [c.key, draft[c.key].split(/[,，\n]/).map((t) => t.trim()).filter(Boolean)]),
+    ) as Record<ListKey, string[]>
+    onSave({ ...base, ...lists, notes: notes.trim() || null })
+  }
+  return (
+    <div className="bd-editor" onClick={(e) => e.stopPropagation()}>
+      <div className="bd-grid">
+        {BREAKDOWN_COLS.map((c) => (
+          <label key={c.key}>
+            <span>{c.label}</span>
+            <input value={draft[c.key]} placeholder="쉼표로 구분" onChange={(e) => setDraft({ ...draft, [c.key]: e.target.value })} />
+          </label>
+        ))}
+        <label className="wide">
+          <span>메모</span>
+          <textarea rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} />
+        </label>
+      </div>
+      <div className="bd-buttons">
+        <button className="primary" onClick={save}>저장</button>
+        <button onClick={onCancel}>취소</button>
+      </div>
+    </div>
+  )
+}
+
+function SceneRow({ scene: s, open, onToggle, loading, shots, shotBusy, onMakeShots, onSaveBreakdown }: {
   scene: Scene; open: boolean; onToggle: () => void; loading: boolean
-  shots?: ShotList; shotBusy: boolean; onMakeShots: () => void
+  shots?: ShotList; shotBusy: boolean; onMakeShots: () => void; onSaveBreakdown: (b: Breakdown) => void
 }) {
+  const [editing, setEditing] = useState(false)
   const b = s.breakdown
   const showLoading = loading && !b
   return (
@@ -213,6 +332,14 @@ function SceneRow({ scene: s, open, onToggle, loading, shots, shotBusy, onMakeSh
       {open && (
         <tr className="detail">
           <td colSpan={6 + BREAKDOWN_COLS.length}>
+            {editing ? (
+              <BreakdownEditor value={b} onSave={(nb) => { onSaveBreakdown(nb); setEditing(false) }} onCancel={() => setEditing(false)} />
+            ) : (
+              <div className="shot-actions">
+                <button onClick={() => setEditing(true)}>✏️ 브레이크다운 고치기</button>
+                <span className="muted small">AI가 놓친 소품을 더하거나 틀린 항목을 지울 수 있어요</span>
+              </div>
+            )}
             <div className="script">
               <div className="heading">{s.heading}</div>
               {s.elements.map((e, i) =>
@@ -231,7 +358,7 @@ function SceneRow({ scene: s, open, onToggle, loading, shots, shotBusy, onMakeSh
               <button onClick={onMakeShots} disabled={shotBusy}>
                 {shotBusy ? '샷 설계 중…' : shots ? '🎥 샷리스트 다시 만들기' : '🎥 샷리스트 + 콘티 만들기'}
               </button>
-              {!shots && !shotBusy && <span className="muted small">이 씬만 Claude에 보내요 (몇 초, 약 1원)</span>}
+              {!shots && !shotBusy && <span className="muted small">{DEMO ? '데모에는 일부 씬만 준비돼 있어요' : '이 씬만 Claude에 보내요 (몇 초, 약 1원)'}</span>}
             </div>
             {shots && <ShotListView list={shots} cast={s.characters} />}
           </td>

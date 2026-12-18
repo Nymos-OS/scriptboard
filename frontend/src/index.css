@@ -144,7 +144,7 @@ tr.detail td { background: #fafaf9; }
 .s-cast { color: #444; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .dood-wrap { overflow-x: auto; }
-.dood { border-collapse: separate; border-spacing: 2px; font-size: 12px; }
+.dood { width: auto; border-collapse: separate; border-spacing: 2px; font-size: 12px; }
 .dood th { position: static; background: none; border: none; padding: 2px; font-weight: 500; color: var(--text-secondary); text-align: center; min-width: 18px; }
 .dood td { padding: 0; width: 18px; height: 18px; min-width: 18px; border: none; border-radius: 3px; background: #f1f1ef; }
 .dood td.w { background: var(--c-blue); }
@@ -179,3 +179,86 @@ tr.detail td { background: #fafaf9; }
 .table-wrap tr.detail td { white-space: normal; min-width: 0; max-width: none; }
 .table-wrap tr.detail .frames { max-width: 1200px; }
 .frame .fig-label.under { fill: #444; font-weight: 600; }
+
+/* ---- 데모 / 이어하기 / 저장 ---- */
+.demo-banner { margin: 0 0 16px; padding: 10px 14px; border-radius: 8px; background: #fff7ed; border: 1px solid #fed7aa; font-size: 14px; }
+.demo-banner a { color: var(--accent); }
+.resume { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 0 0 16px; padding: 10px 14px; border-radius: 8px; background: #fff; border: 1px solid var(--line); font-size: 14px; }
+.resume > span { flex: 1; min-width: 200px; }
+.resume button, .bd-buttons button, .print-fields button, .doc-seg button {
+  padding: 7px 14px; border-radius: 8px; border: 1px solid var(--line); background: #fff; cursor: pointer;
+}
+.resume button.primary, .bd-buttons button.primary, .print-fields button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+.print-fields button:disabled { opacity: .5; cursor: default; }
+.badge { padding: 2px 8px; border-radius: 999px; background: #fff7ed; color: var(--accent); border: 1px solid #fed7aa; font-size: 12px; font-weight: 600; }
+
+/* ---- 브레이크다운 직접 고치기 ---- */
+.bd-editor { margin: 0 0 14px; padding: 12px; border-radius: 8px; background: #fff; border: 1px solid var(--line); cursor: default; }
+.bd-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
+.bd-grid label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); }
+.bd-grid label.wide { grid-column: 1 / -1; }
+.bd-grid input, .bd-grid textarea { font: inherit; font-size: 14px; color: #1d1d1f; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; }
+.bd-buttons { display: flex; gap: 8px; margin-top: 10px; }
+
+/* ---- 스트립 드래그 ---- */
+.strip[draggable] { cursor: grab; }
+.strip.dragging { opacity: .35; }
+.strip.insert-before { box-shadow: inset 0 3px 0 var(--accent); }
+.day.drop-over { outline: 2px solid var(--accent); outline-offset: -1px; }
+.day.new-day { padding: 14px; text-align: center; color: var(--muted); border-style: dashed; font-size: 13px; }
+
+/* ---- 출력 ---- */
+.print-controls { margin: 4px 0 16px; }
+.doc-seg { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.doc-seg button.on { background: #1d1d1f; color: #fff; border-color: #1d1d1f; }
+.print-fields { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; }
+.print-fields label { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--muted); }
+.print-fields label.grow { flex: 1; min-width: 200px; }
+.print-fields input, .print-fields select { font: inherit; font-size: 14px; color: #1d1d1f; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: #fff; }
+.paper { background: #fff; border: 1px solid var(--line); border-radius: 4px; padding: 28px 32px; max-width: 900px; margin: 0 auto; font-size: 13px; }
+.paper.landscape { max-width: 1200px; }
+.doc-head { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 2px solid #1d1d1f; padding-bottom: 8px; margin-bottom: 14px; }
+.doc-kind { font-size: 12px; color: var(--muted); letter-spacing: .04em; }
+.doc-title { font-size: 22px; font-weight: 700; }
+.doc-extra { font-size: 13px; color: #444; }
+.paper h4 { margin: 18px 0 6px; font-size: 14px; }
+.ptable { width: 100%; border-collapse: collapse; font-size: 12px; }
+.ptable th, .ptable td { border: 1px solid #cfcfcb; padding: 4px 6px; text-align: left; vertical-align: top; word-break: keep-all; }
+.ptable thead th { background: #f0f0ee; }
+.ptable tbody th { background: #fafaf9; width: 1%; }
+.ptable .nowrap { white-space: nowrap; }
+.ptable td.blank { width: 30%; }
+.ptable tr.strip-day-int td { background: #fff; }
+.ptable tr.strip-day-ext td { background: #fef9c3; }
+.ptable tr.strip-night-int td { background: #dbeafe; }
+.ptable tr.strip-night-ext td { background: #dcfce7; }
+.pday-head td { background: #1d1d1f !important; color: #fff; }
+.pday { break-inside: avoid; }
+.cs-top { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.cs-top div { border: 1px solid #cfcfcb; border-radius: 4px; padding: 6px 8px; display: flex; flex-direction: column; }
+.cs-top span { font-size: 11px; color: var(--muted); }
+.cs-memo { margin-top: 10px; padding: 6px 10px; background: #fff7ed; border-left: 3px solid var(--accent); }
+.cs-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.need { display: inline-block; margin: 0 10px 2px 0; }
+.need small { color: var(--muted); }
+.cs-notes { margin: 0; padding-left: 18px; }
+.cs-notes li { margin-bottom: 4px; }
+.ps-scene { break-inside: avoid-page; }
+.ps-approach { margin: 0 0 6px; color: #444; }
+.ps-frame { width: 150px; }
+.ps-frame svg { width: 144px; height: auto; display: block; }
+
+@media print {
+  body, :root { background: #fff; }
+  .app { max-width: none; padding: 0; }
+  .app > *:not(.print-host) { display: none !important; }
+  .no-print { display: none !important; }
+  .paper { border: 0; padding: 0; max-width: none; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+.ps-table { table-layout: fixed; }
+.ps-table th:nth-child(1) { width: 40px; }
+.ps-table th:nth-child(2) { width: 140px; }
+.ps-table th:nth-child(3) { width: 120px; }
+.ps-table th:nth-child(5) { width: 48px; }
+.ps-frame svg { width: 100%; }

@@ -1,4 +1,7 @@
+import { DEMO, loadDemo, wait } from './demo'
 import type { Analysis, Scene, Schedule, Screenplay, ShotList } from './types'
+
+const DEMO_ONLY = '데모에서는 준비된 샘플 시나리오만 쓸 수 있어요. 내 시나리오는 로컬에서 실행해 주세요 (README 참고)'
 
 async function handle<T>(res: Response): Promise<T> {
   if (!res.ok) {
@@ -22,12 +25,19 @@ async function handle<T>(res: Response): Promise<T> {
 }
 
 export async function parseScript(file: File): Promise<Screenplay> {
+  if (DEMO) throw new Error(DEMO_ONLY)
   const form = new FormData()
   form.append('file', file)
   return handle(await fetch('/api/parse', { method: 'POST', body: form }))
 }
 
 export async function runBreakdown(sp: Screenplay): Promise<Screenplay> {
+  if (DEMO) {
+    const d = await loadDemo()
+    await wait(1500)
+    // 사용자가 표에서 고친 내용은 남기고, 비어 있는 씬만 미리 만든 결과로 채운다
+    return { ...sp, scenes: sp.scenes.map((s, i) => ({ ...s, breakdown: s.breakdown ?? d.full.scenes[i]?.breakdown ?? null })) }
+  }
   return handle(
     await fetch('/api/breakdown', {
       method: 'POST',
@@ -38,6 +48,10 @@ export async function runBreakdown(sp: Screenplay): Promise<Screenplay> {
 }
 
 export async function getAnalysis(sp: Screenplay): Promise<Analysis> {
+  if (DEMO) {
+    const d = await loadDemo()
+    return sp.scenes.some((s) => s.breakdown) ? d.analysisFull : d.analysisPlain
+  }
   return handle(
     await fetch('/api/analysis', {
       method: 'POST',
@@ -48,6 +62,13 @@ export async function getAnalysis(sp: Screenplay): Promise<Analysis> {
 }
 
 export async function getSchedule(sp: Screenplay, pagesPerDay: number): Promise<Schedule> {
+  if (DEMO) {
+    const d = await loadDemo()
+    await wait(400)
+    const keys = Object.keys(d.schedules).map(Number)
+    const k = keys.reduce((a, b) => (Math.abs(b - pagesPerDay) < Math.abs(a - pagesPerDay) ? b : a))
+    return d.schedules[String(k)]
+  }
   return handle(
     await fetch(`/api/schedule?pages_per_day=${pagesPerDay}`, {
       method: 'POST',
@@ -58,6 +79,16 @@ export async function getSchedule(sp: Screenplay, pagesPerDay: number): Promise<
 }
 
 export async function getShotList(scene: Scene): Promise<ShotList> {
+  if (DEMO) {
+    const d = await loadDemo()
+    await wait(1200)
+    const list = d.shots[String(scene.index)]
+    if (!list) {
+      const ready = Object.keys(d.shots).map((k) => `S#${d.full.scenes[Number(k)]?.number ?? Number(k) + 1}`).join(', ')
+      throw new Error(`데모에는 ${ready} 샷리스트만 준비돼 있어요`)
+    }
+    return list
+  }
   return handle(
     await fetch('/api/shotlist', {
       method: 'POST',
