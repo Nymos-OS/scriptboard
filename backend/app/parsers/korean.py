@@ -24,6 +24,7 @@ from .common import (
     finish_scene,
     is_time_word,
     normalize_time,
+    resolve_continuity,
     split_character,
 )
 
@@ -165,4 +166,4 @@ def parse_korean(text: str) -> Screenplay:
     sp.title = sp.metadata.get("제목") or sp.metadata.get("Title") or (
         preamble[0] if preamble and not TITLE_KEY_RE.match(preamble[0]) else None
     )
-    return sp
+    return resolve_continuity(sp)

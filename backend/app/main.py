@@ -12,6 +12,7 @@ from dotenv import load_dotenv
 
 from .breakdown import BreakdownError, extract_breakdown
 from .parsers import parse_screenplay
+from .parsers.pdf import parse_pdf
 from .schema import Screenplay
 
 load_dotenv()  # backend/.env의 ANTHROPIC_API_KEY, LLM_MODEL
@@ -25,7 +26,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-MAX_BYTES = 2 * 1024 * 1024
+MAX_BYTES = 20 * 1024 * 1024  # PDF 시나리오집도 받을 수 있게
 
 
 def _decode(data: bytes) -> str:
@@ -50,7 +51,12 @@ async def parse(
 ) -> Screenplay:
     data = await file.read()
     if len(data) > MAX_BYTES:
-        raise HTTPException(413, "파일이 너무 커요 (최대 2MB)")
+        raise HTTPException(413, "파일이 너무 커요 (최대 20MB)")
+    if data[:5] == b"%PDF-":
+        try:
+            return parse_pdf(data)
+        except Exception as e:  # 깨진 PDF, 암호 걸린 PDF 등
+            raise HTTPException(400, "PDF를 읽지 못했어요. 텍스트가 들어 있는 PDF인지 확인해 주세요 (스캔 이미지는 안 돼요)") from e
     return parse_screenplay(_decode(data), fmt)
 
 

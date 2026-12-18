@@ -3,7 +3,7 @@
 영화 제작자를 위한 프리프로덕션 툴. 시나리오를 올리면 씬 단위 데이터로 바꾸고,
 그 위에서 브레이크다운, 분석, 촬영 스케줄, 샷리스트를 만든다.
 
-Fountain(영어권 표준)과 한국어 시나리오 형식(`S#1. 카페 / 낮`)을 둘 다 지원한다.
+Fountain(영어권 표준), 한국어 시나리오 형식(`S#1. 카페 / 낮`), 텍스트가 든 시나리오 PDF를 지원한다.
 
 ## 구조
 
@@ -15,6 +15,7 @@ backend/
       fountain.py      Fountain 파서
       korean.py        한국어 시나리오 파서
       detect.py        형식 자동 감지
+      pdf.py           PDF → Fountain 변환 (들여쓰기로 지문/인물/대사 구분)
     breakdown.py       LLM 브레이크다운 추출
     main.py            FastAPI 서버
   tests/               pytest + 샘플 시나리오

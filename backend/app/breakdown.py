@@ -7,6 +7,7 @@ Pydantic 모델을 그대로 받는다.
 from __future__ import annotations
 
 import os
+from concurrent.futures import ThreadPoolExecutor
 
 import anthropic
 from pydantic import BaseModel
@@ -15,6 +16,7 @@ from .schema import Breakdown, ElementType, Scene, Screenplay
 
 DEFAULT_MODEL = "claude-opus-5-5"
 CHUNK_SIZE = 15  # 한 번에 보낼 씬 수
+MAX_PARALLEL = 4  # 동시에 보낼 요청 수
 
 SYSTEM_PROMPT = """너는 영화 조감독(1st AD)이다. 시나리오 씬을 읽고 촬영 준비용 브레이크다운을 작성한다.
 
@@ -84,7 +86,7 @@ def extract_breakdown(
     result = screenplay.model_copy(deep=True)
     by_index = {s.index: s for s in result.scenes}
 
-    for chunk in _chunks(result.scenes, chunk_size):
+    def run(chunk: list[Scene]) -> BreakdownResult:
         body = "\n\n---\n\n".join(render_scene(s) for s in chunk)
         response = client.messages.parse(
             model=model,
@@ -98,10 +100,14 @@ def extract_breakdown(
             raise BreakdownError("모델이 이 씬들의 분석을 거절했어요")
         if response.stop_reason == "max_tokens":
             raise BreakdownError("응답이 잘렸어요. chunk_size를 줄여보세요")
-        parsed: BreakdownResult = response.parsed_output
-        for sb in parsed.scenes:
-            scene = by_index.get(sb.scene_index)
-            if scene is not None:
-                scene.breakdown = Breakdown(**sb.model_dump(exclude={"scene_index"}))
+        return response.parsed_output
+
+    # 장편은 청크가 10개 넘게 나오니 몇 개씩 동시에 보낸다
+    with ThreadPoolExecutor(max_workers=MAX_PARALLEL) as pool:
+        for parsed in pool.map(run, _chunks(result.scenes, chunk_size)):
+            for sb in parsed.scenes:
+                scene = by_index.get(sb.scene_index)
+                if scene is not None:
+                    scene.breakdown = Breakdown(**sb.model_dump(exclude={"scene_index"}))
 
     return result

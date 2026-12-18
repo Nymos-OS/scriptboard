@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 
-from ..schema import Element, ElementType, IntExt, Scene, TimeOfDay
+from ..schema import Element, ElementType, IntExt, Scene, Screenplay, TimeOfDay
 
 # 표기 → 정규화 값. 긴 표기부터 검사하도록 정렬해서 쓴다.
 _TIME_WORDS: dict[str, TimeOfDay] = {
@@ -18,7 +18,8 @@ _TIME_WORDS: dict[str, TimeOfDay] = {
     # English
     "DAY": TimeOfDay.DAY, "MORNING": TimeOfDay.DAY, "AFTERNOON": TimeOfDay.DAY, "LATER": TimeOfDay.UNKNOWN,
     "NIGHT": TimeOfDay.NIGHT, "MIDNIGHT": TimeOfDay.NIGHT, "EVENING": TimeOfDay.DUSK,
-    "DAWN": TimeOfDay.DAWN, "SUNRISE": TimeOfDay.DAWN,
+    "DAWN": TimeOfDay.DAWN, "SUNRISE": TimeOfDay.DAWN, "FIRST LIGHT": TimeOfDay.DAWN,
+    "TWILIGHT": TimeOfDay.DUSK,
     "DUSK": TimeOfDay.DUSK, "SUNSET": TimeOfDay.DUSK, "MAGIC HOUR": TimeOfDay.DUSK,
     "CONTINUOUS": TimeOfDay.CONTINUOUS, "SAME": TimeOfDay.CONTINUOUS,
 }
@@ -36,7 +37,8 @@ def normalize_time(raw: str | None) -> TimeOfDay:
 
 
 def is_time_word(text: str) -> bool:
-    return normalize_time(text) != TimeOfDay.UNKNOWN or text.strip().upper() == "LATER"
+    t = text.strip().upper()
+    return normalize_time(text) != TimeOfDay.UNKNOWN or t in INHERIT_TIME_RAW
 
 
 _KO_INT = ("실내", "내부", "內")
@@ -86,3 +88,29 @@ def append_action(scene: Scene, text: str, line: int) -> None:
         last.text += "\n" + text
     else:
         scene.elements.append(Element(type=ElementType.ACTION, text=text, line=line))
+
+
+SAME_LOCATION = {"SAME", "SAME LOCATION", "같은 장소", "동 장소", "상동"}
+INHERIT_TIME_RAW = {"LATER", "MOMENTS LATER", "SAME", "잠시 후", "잠시후", "조금 후"}
+
+
+def resolve_continuity(sp: Screenplay) -> Screenplay:
+    """'SAME' 장소와 'CONTINUOUS'/'LATER' 시간을 앞 씬 값으로 채운다.
+
+    스케줄을 짤 때는 실제 장소와 낮/밤이 필요하기 때문. 원래 표기는 heading과
+    time_raw에 그대로 남는다.
+    """
+    prev: Scene | None = None
+    for s in sp.scenes:
+        if prev is not None:
+            if s.location.strip().upper() in SAME_LOCATION:
+                s.location = prev.location
+                s.sub_location = s.sub_location or prev.sub_location
+                if s.int_ext == IntExt.UNKNOWN:
+                    s.int_ext = prev.int_ext
+            raw = (s.time_raw or "").strip().upper()
+            if s.time_of_day == TimeOfDay.CONTINUOUS or raw in INHERIT_TIME_RAW:
+                if prev.time_of_day not in (TimeOfDay.UNKNOWN, TimeOfDay.CONTINUOUS):
+                    s.time_of_day = prev.time_of_day
+        prev = s
+    return sp

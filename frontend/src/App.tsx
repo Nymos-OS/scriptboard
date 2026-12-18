@@ -72,10 +72,10 @@ export default function App() {
       >
         <input
           type="file"
-          accept=".txt,.fountain,.spmd"
+          accept=".txt,.fountain,.spmd,.pdf"
           onChange={(e) => { const f = e.target.files?.[0]; if (f) handleFile(f); e.target.value = '' }}
         />
-        {busy === 'parse' ? '읽는 중…' : fileName ? <>📄 {fileName} <span className="muted">· 다른 파일로 바꾸기</span></> : <>시나리오 파일을 끌어다 놓거나 <u>클릭해서 선택</u> <span className="muted">(.txt, .fountain)</span></>}
+        {busy === 'parse' ? '읽는 중…' : fileName ? <>📄 {fileName} <span className="muted">· 다른 파일로 바꾸기</span></> : <>시나리오 파일을 끌어다 놓거나 <u>클릭해서 선택</u> <span className="muted">(.txt, .fountain, .pdf)</span></>}
       </label>
 
       {error && <div className="error">⚠️ {error}</div>}
@@ -92,7 +92,7 @@ export default function App() {
             </div>
             <div className="actions">
               <button className="primary" onClick={handleBreakdown} disabled={busy !== null || sp.scenes.length === 0}>
-                {busy === 'breakdown' ? '분석 중… (씬 수에 따라 수십 초)' : hasBreakdown ? '브레이크다운 다시 만들기' : '✨ 브레이크다운 만들기'}
+                {busy === 'breakdown' ? `분석 중… 씬 ${sp.scenes.length}개 (${sp.scenes.length > 60 ? '1~2분' : '수십 초'} 걸려요)` : hasBreakdown ? '브레이크다운 다시 만들기' : '✨ 브레이크다운 만들기'}
               </button>
               <button onClick={() => downloadCsv(sp.scenes, baseName)} disabled={sp.scenes.length === 0}>
                 CSV 내보내기

@@ -9,7 +9,7 @@ from __future__ import annotations
 import re
 
 from ..schema import Element, ElementType, IntExt, Scene, Screenplay
-from .common import append_action, finish_scene, normalize_time, split_character
+from .common import append_action, finish_scene, normalize_time, resolve_continuity, split_character
 
 HEADING_RE = re.compile(r"^(INT\.?/EXT|INT/EXT|I/E|INT|EXT|EST)[\. ]\s*(.*)$", re.I)
 SCENE_NUM_RE = re.compile(r"\s*#([\w.\-]+)#\s*$")
@@ -154,4 +154,4 @@ def parse_fountain(text: str) -> Screenplay:
     if scene:
         scene.end_line = n
         sp.scenes.append(finish_scene(scene))
-    return sp
+    return resolve_continuity(sp)
