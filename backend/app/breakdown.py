@@ -34,8 +34,18 @@ SYSTEM_PROMPT = """너는 영화 조감독(1st AD)이다. 시나리오 씬을 �
 - 입력으로 받은 모든 scene_index에 대해 정확히 하나씩 결과를 낸다."""
 
 
-class SceneBreakdown(Breakdown):
+class SceneBreakdown(BaseModel):
+    """LLM 응답 형식. 기본값이 있는 필드는 구조화 출력에서 '선택'이 되어
+    모델이 통째로 빼먹을 수 있으므로, 여기서는 모든 필드를 필수로 둔다."""
+
     scene_index: int
+    props: list[str]
+    costumes: list[str]
+    makeup: list[str]
+    vehicles: list[str]
+    sfx: list[str]
+    extras: list[str]
+    notes: str | None
 
 
 class BreakdownResult(BaseModel):

@@ -27,7 +27,7 @@ class FakeMessages:
         # 요청에 들어간 scene_index를 읽어서 그대로 돌려준다
         import re
         idx = [int(m) for m in re.findall(r"\[scene_index=(\d+)\]", kwargs["messages"][0]["content"])]
-        parsed = BreakdownResult(scenes=[SceneBreakdown(scene_index=i, props=[f"소품{i}"]) for i in idx])
+        parsed = BreakdownResult(scenes=[SceneBreakdown(scene_index=i, props=[f"소품{i}"], costumes=[], makeup=[], vehicles=[], sfx=[], extras=[], notes=None) for i in idx])
         return SimpleNamespace(stop_reason=self.stop_reason, parsed_output=parsed)
 
 
@@ -55,3 +55,9 @@ def test_refusal_raises():
     sp = parse_screenplay(SAMPLE)
     with pytest.raises(BreakdownError):
         extract_breakdown(sp, client=fake_client(stop_reason="refusal"), model="m")
+
+
+def test_llm_schema_requires_every_field():
+    # 선택 필드가 있으면 모델이 빼먹고 빈 브레이크다운이 나온다
+    required = set(SceneBreakdown.model_json_schema()["required"])
+    assert required == set(SceneBreakdown.model_fields)
