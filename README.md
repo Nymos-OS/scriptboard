@@ -117,6 +117,16 @@ http://localhost:5173 에서 시나리오 파일을 올리고 **브레이크다�
 
 `Dockerfile`로 다른 곳(Render, Fly.io 등)에 올릴 수도 있다: `docker build -t scriptboard .` → `docker run -p 8000:8000 --env-file backend/.env scriptboard`
 
+## 글꼴
+
+모두 SIL Open Font License 1.1 (상업적 사용 가능)이고, npm 패키지로 번들해서 외부 CDN 없이 쓴다.
+
+| 글꼴 | 쓰는 곳 |
+|---|---|
+| [Pretendard](https://github.com/orioncactus/pretendard) | 본문, 한글 제목 |
+| [Bebas Neue](https://fonts.google.com/specimen/Bebas+Neue) | 영문 제목, 숫자 |
+| [Courier Prime](https://quoteunquoteapps.com/courierprime/) + [D2Coding](https://github.com/naver/d2codingfont) | 시나리오 본문 (영문 + 한글 고정폭) |
+
 ## 지원하는 한국어 형식
 
 | 요소 | 예 |

@@ -289,7 +289,9 @@ tr.detail td { background: #fafaf9; }
   --neon: #e8384f;
   --accent: var(--neon);
   --display: 'Bebas Neue', 'Oswald', 'Impact', sans-serif;
-  --type: 'Courier Prime', 'D2Coding', 'Malgun Gothic', monospace;
+  --type: 'Courier Prime', 'D2Coding', monospace;
+  --sans: 'Pretendard Variable', Pretendard, -apple-system, 'Malgun Gothic', system-ui, sans-serif;
+  font-family: var(--sans);
   color: var(--ink);
   background: var(--bg);
   color-scheme: dark;
@@ -473,3 +475,16 @@ tr.detail td { background: #0d1213; }
 /* 씬 안의 보조 버튼은 청록 테두리로 (빨강은 주요 동작에만) */
 .shot-actions button { background: rgba(63, 193, 176, .1); border-color: rgba(63, 193, 176, .55); color: #bdeee6; box-shadow: none; }
 .shot-actions button:hover:not(:disabled) { background: rgba(63, 193, 176, .2); }
+
+/* 글꼴: 본문 Pretendard, 영문 제목·숫자 Bebas Neue, 한글 제목 Pretendard Black, 대본 Courier Prime + D2Coding */
+body, button, input, textarea, select, .shotlist { font-family: var(--sans); }
+.script { font-family: var(--type); }
+.stats .title { font-family: var(--sans); font-weight: 900; font-size: 28px; letter-spacing: -0.03em; }
+.card h3, .gate p, .loc { letter-spacing: -0.01em; }
+.card h3 { font-weight: 800; }
+.tabs button { font-family: var(--sans); font-weight: 700; letter-spacing: -0.01em; }
+header.marquee .sub { font-weight: 500; letter-spacing: -0.01em; }
+.tile-value, .num, .s-num, .day-head b { font-family: var(--display); font-weight: 400; letter-spacing: .04em; }
+.num, .s-num { font-size: 18px; }
+.day-head b { font-size: 17px; }
+.paper { font-family: var(--sans); }

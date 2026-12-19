@@ -1,0 +1,13 @@
+/* 대본용 한글 고정폭: D2Coding (OFL). 한글 2,350자 서브셋 woff2만 쓴다 */
+@font-face {
+  font-family: 'D2Coding';
+  font-weight: 400;
+  font-display: swap;
+  src: url('../node_modules/d2coding/fonts/d2coding-subset.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'D2Coding';
+  font-weight: 700;
+  font-display: swap;
+  src: url('../node_modules/d2coding/fonts/d2coding-bold-subset.woff2') format('woff2');
+}
