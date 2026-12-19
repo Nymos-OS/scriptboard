@@ -350,6 +350,7 @@ export default function App() {
         <footer className="privacy muted small">
           남용 방지와 이용 통계를 위해 접속 IP와 대략적인 지역(나라·도시), 방문·AI 사용 횟수를 30일 동안 보관한 뒤 지워요.
           시나리오 내용과 API 키는 서버에 저장하지 않아요. 작업 내용은 이 브라우저와 내가 저장한 프로젝트 파일에만 남아요.
+          {cfg?.trial && !cfg.owner && <>{' · '}<button className="linkish" onClick={() => setNeedPw(true)}>운영자 로그인</button></>}
         </footer>
       )}
     </div>
