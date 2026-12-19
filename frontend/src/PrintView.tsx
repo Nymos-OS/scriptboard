@@ -67,11 +67,11 @@ export default function PrintView({ sp, schedule, shots, onGoSchedule }: {
   )
 }
 
-function DocHead({ title, kind, extra }: { title: string; kind: string; extra?: string }) {
+function DocHead({ title, kind, en, extra }: { title: string; kind: string; en: string; extra?: string }) {
   return (
     <div className="doc-head">
       <div>
-        <div className="doc-kind">{kind}</div>
+        <div className="doc-kind"><span className="doc-en">{en}</span>{kind}</div>
         <div className="doc-title">{title || '제목 없음'}</div>
       </div>
       {extra && <div className="doc-extra">{extra}</div>}
@@ -82,7 +82,7 @@ function DocHead({ title, kind, extra }: { title: string; kind: string; extra?: 
 function SchedulePrint({ title, sch }: { title: string; sch: Schedule }) {
   return (
     <div className="paper landscape">
-      <DocHead title={title} kind="촬영 스케줄표 (스트립보드)" extra={`총 ${sch.total_days}일 · ${sch.total_pages}쪽 · 배우 대기일 ${sch.total_hold_days}일`} />
+      <DocHead title={title} kind="촬영 스케줄표 (스트립보드)" en="SHOOTING SCHEDULE" extra={`총 ${sch.total_days}일 · ${sch.total_pages}쪽 · 배우 대기일 ${sch.total_hold_days}일`} />
       <table className="ptable">
         <thead>
           <tr><th>씬</th><th>실내외</th><th>시간</th><th>장소</th><th>분량</th><th>인물</th></tr>
@@ -132,7 +132,7 @@ function CallSheet({ title, sp, sch, day, date, call, memo }: {
 
   return (
     <div className="paper">
-      <DocHead title={title} kind="일일촬영계획표" extra={`${day}일차 / 총 ${sch.total_days}일`} />
+      <DocHead title={title} kind="일일촬영계획표" en="CALL SHEET" extra={`${day}일차 / 총 ${sch.total_days}일`} />
       <div className="cs-top">
         <div><span>날짜</span><b>{dateText}</b></div>
         <div><span>집합</span><b>{call || '-'}</b></div>
@@ -202,7 +202,7 @@ function CallSheet({ title, sp, sch, day, date, call, memo }: {
 function ShotsPrint({ title, scenes, shots }: { title: string; scenes: Screenplay['scenes']; shots: Record<number, ShotList> }) {
   return (
     <div className="paper">
-      <DocHead title={title} kind="샷리스트 + 콘티" extra={`${scenes.length}씬 · ${scenes.reduce((a, s) => a + shots[s.index].shots.length, 0)}샷`} />
+      <DocHead title={title} kind="샷리스트 + 콘티" en="SHOT LIST" extra={`${scenes.length}씬 · ${scenes.reduce((a, s) => a + shots[s.index].shots.length, 0)}샷`} />
       {scenes.map((s) => {
         const list = shots[s.index]
         return (

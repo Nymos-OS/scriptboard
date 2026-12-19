@@ -488,3 +488,24 @@ header.marquee .sub { font-weight: 500; letter-spacing: -0.01em; }
 .num, .s-num { font-size: 18px; }
 .day-head b { font-size: 17px; }
 .paper { font-family: var(--sans); }
+
+/* 출력 문서: 흰 종이 위에 영화 현장 서류 느낌 (검은 제목 띠, 주황 포인트). 인쇄해도 잉크를 많이 안 쓰게 띠는 얇게 */
+.paper { font-family: var(--sans); padding: 0 0 28px; overflow: hidden; border-radius: 6px; }
+.paper > *:not(.doc-head) { margin-left: 32px; margin-right: 32px; }
+.paper > .ptable { width: calc(100% - 64px); }
+.doc-head {
+  background: #0b0f10; color: #f4f1ea; border-bottom: 3px solid #f2a93b;
+  padding: 18px 32px 16px; margin-bottom: 18px;
+}
+.doc-kind { color: #9fb2ae; font-size: 12px; display: flex; gap: 10px; align-items: baseline; }
+.doc-en { font-family: var(--display); font-size: 16px; letter-spacing: .14em; color: #3fc1b0; }
+.doc-title { font-weight: 900; font-size: 26px; letter-spacing: -0.03em; color: #fff; }
+.doc-extra { color: #f2a93b; font-weight: 600; }
+.paper h4 { font-weight: 800; letter-spacing: -0.01em; border-left: 3px solid #3fc1b0; padding-left: 8px; }
+.ptable thead th { background: #1b2224; color: #e4ece8; border-color: #1b2224; }
+.ptable tbody th { background: #f1f4f3; }
+.pday-head td { background: #0b0f10 !important; color: #f4f1ea; }
+.pday-head b { color: #f2a93b; }
+.cs-top div { border-color: #d5dcda; border-left: 3px solid #f2a93b; }
+.cs-top b { font-size: 15px; }
+.cs-memo { background: #fff4e0; border-left-color: #f2a93b; }
