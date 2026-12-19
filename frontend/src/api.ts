@@ -32,7 +32,7 @@ export interface ServerConfig { password_required: boolean; trial?: boolean; llm
 
 export async function getConfig(): Promise<ServerConfig> {
   if (DEMO) return { password_required: false, trial: false, llm_left_today: null, user_key_allowed: false }
-  const r = await fetch('/api/config')
+  const r = await fetch('/api/config', { headers: authHeaders() })
   if (!r.ok) return { password_required: false, llm_left_today: null }
   return r.json()
 }
