@@ -262,9 +262,9 @@ export default function App() {
                 if (cfg?.password_required && !getPassword()) setNeedPw(true)
               }}>키 지우기</button>
             </p>
-          ) : cfg?.llm_left_today != null && (
+          ) : (cfg?.left_today?.breakdown != null || cfg?.left_today?.shotlist != null) && (
             <p className="muted small key-note">
-              {cfg.trial ? '무료 체험' : '이 서버'}: 오늘 AI {cfg.llm_left_today}번 남았어요 (브레이크다운 1번, 샷리스트 씬당 1번).
+              {cfg.trial ? '무료 체험' : '이 서버'}: 오늘 브레이크다운 {cfg.left_today?.breakdown ?? '∞'}번 · 샷리스트 {cfg.left_today?.shotlist ?? '∞'}씬 남았어요.
               {cfg.user_key_allowed && <>{' '}<button className="linkish" onClick={() => setAskKey('')}>내 API 키로 한도 없이 쓰기</button></>}
             </p>
           )}

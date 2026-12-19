@@ -90,9 +90,9 @@ def config(request: Request) -> dict:
     vid, owner = _visitor(request)
     return {
         "password_required": guard.password_required(),
-        "trial": bool(guard.trial_per_visitor()) and not owner,
+        "trial": guard.trial_on() and not owner,
         "owner": owner,
-        "llm_left_today": guard.trial_left(vid, owner),
+        "left_today": guard.trial_left(vid, owner),
         "user_key_allowed": guard.user_key_allowed(),
     }
 
@@ -113,7 +113,7 @@ async def parse(
     return parse_screenplay(_decode(data), fmt)
 
 
-def _call_llm(request: Request, fn, *args):
+def _call_llm(request: Request, kind: str, fn, *args):
     """LLM 호출. 사용자가 자기 키를 보냈으면 그 키로, 한도 없이 부른다.
     아니면 서버 키로 부르고 하루 한도를 센다 (실패하면 돌려준다)."""
     own_key = guard.user_key(request.headers.get("x-anthropic-key"))
@@ -121,7 +121,7 @@ def _call_llm(request: Request, fn, *args):
         client = anthropic.Anthropic(api_key=own_key)
         return _llm_errors(fn, *args, client=client, own_key=True)
     vid, owner = _visitor(request)
-    taken = guard.take_llm_call(vid, owner)
+    taken = guard.take_llm_call(kind, vid, owner)
     try:
         return _llm_errors(fn, *args)
     except BaseException:
@@ -162,13 +162,13 @@ def breakdown(screenplay: Screenplay, request: Request) -> Screenplay:
     """/api/parse 결과를 그대로 보내면 씬마다 breakdown을 채워서 돌려준다."""
     if not guard.user_key(request.headers.get("x-anthropic-key")):
         guard.check_scene_count(len(screenplay.scenes))  # 자기 키면 씬 수 한도 없음
-    return _call_llm(request, extract_breakdown, screenplay)
+    return _call_llm(request, "breakdown", extract_breakdown, screenplay)
 
 
 @app.post("/api/shotlist", response_model=ShotList)
 def shotlist(scene: Scene, request: Request) -> ShotList:
     """씬 하나의 샷리스트 (샷 사이즈, 앵글, 렌즈, 카메라 무빙)."""
-    return _call_llm(request, make_shotlist, scene)
+    return _call_llm(request, "shotlist", make_shotlist, scene)
 
 
 @app.post("/api/analysis", response_model=Analysis)

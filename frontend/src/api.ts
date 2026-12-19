@@ -28,12 +28,12 @@ function authHeaders(extra: Record<string, string> = {}): Record<string, string>
 }
 const JSON_HEADERS = () => authHeaders({ 'Content-Type': 'application/json' })
 
-export interface ServerConfig { password_required: boolean; trial?: boolean; owner?: boolean; llm_left_today: number | null; user_key_allowed?: boolean }
+export interface ServerConfig { password_required: boolean; trial?: boolean; owner?: boolean; left_today?: { breakdown: number | null; shotlist: number | null }; user_key_allowed?: boolean }
 
 export async function getConfig(): Promise<ServerConfig> {
-  if (DEMO) return { password_required: false, trial: false, llm_left_today: null, user_key_allowed: false }
+  if (DEMO) return { password_required: false, trial: false, user_key_allowed: false }
   const r = await fetch('/api/config', { headers: authHeaders() })
-  if (!r.ok) return { password_required: false, llm_left_today: null }
+  if (!r.ok) return { password_required: false }
   return r.json()
 }
 

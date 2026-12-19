@@ -12,7 +12,7 @@ SP = {"format": "korean", "title": None, "metadata": {}, "scenes": []}
 
 @pytest.fixture(autouse=True)
 def clean(monkeypatch):
-    for k in ("APP_PASSWORD", "DAILY_LLM_LIMIT", "MAX_BREAKDOWN_SCENES", "ALLOW_USER_KEY", "TRIAL_PER_VISITOR",
+    for k in ("APP_PASSWORD", "DAILY_LLM_LIMIT", "MAX_BREAKDOWN_SCENES", "ALLOW_USER_KEY", "TRIAL_PER_VISITOR", "TRIAL_BREAKDOWNS", "TRIAL_SHOTLISTS",
               "UPSTASH_REDIS_REST_URL", "UPSTASH_REDIS_REST_TOKEN", "KV_REST_API_URL", "KV_REST_API_TOKEN"):
         monkeypatch.delenv(k, raising=False)
     guard.reset()
@@ -22,7 +22,7 @@ def clean(monkeypatch):
 
 def test_open_by_default():
     assert client.get("/api/config").json() == {
-        "password_required": False, "trial": False, "owner": False, "llm_left_today": None, "user_key_allowed": True,
+        "password_required": False, "trial": False, "owner": False, "left_today": {"breakdown": None, "shotlist": None}, "user_key_allowed": True,
     }
     assert client.post("/api/analysis", json=SP).status_code == 200
 
@@ -40,14 +40,14 @@ def test_daily_limit_and_refund(monkeypatch):
     monkeypatch.setenv("DAILY_LLM_LIMIT", "2")
     monkeypatch.setattr(main, "extract_breakdown", lambda sp, client=None: sp)
     assert client.post("/api/breakdown", json=SP).status_code == 200
-    assert client.get("/api/config").json()["llm_left_today"] == 1
+    assert client.get("/api/config").json()["left_today"]["breakdown"] == 1
 
     def boom(sp):
         raise RuntimeError("x")
     monkeypatch.setattr(main, "extract_breakdown", boom)
     with pytest.raises(RuntimeError):
         client.post("/api/breakdown", json=SP)
-    assert client.get("/api/config").json()["llm_left_today"] == 1  # 실패한 호출은 돌려받는다
+    assert client.get("/api/config").json()["left_today"]["breakdown"] == 1  # 실패한 호출은 돌려받는다
 
     monkeypatch.setattr(main, "extract_breakdown", lambda sp, client=None: sp)
     assert client.post("/api/breakdown", json=SP).status_code == 200
@@ -64,7 +64,7 @@ def test_scene_cap(monkeypatch):
     sp = {**SP, "scenes": [scene, {**scene, "index": 1}]}
     r = client.post("/api/breakdown", json=sp)
     assert r.status_code == 413
-    assert client.get("/api/config").json()["llm_left_today"] is None
+    assert client.get("/api/config").json()["left_today"]["breakdown"] is None
 
 
 KEY = {"X-Anthropic-Key": "sk-ant-test-123"}
@@ -87,7 +87,7 @@ def test_user_key_skips_password_and_limit(monkeypatch):
     for _ in range(3):  # 한도 1, 씬 한도 1 이지만 자기 키면 통과
         assert client.post("/api/breakdown", json=sp, headers=KEY).status_code == 200
     assert seen == ["sk-ant-test-123"] * 3
-    assert client.get("/api/config").json()["llm_left_today"] == 1  # 서버 한도는 안 줄었다
+    assert client.get("/api/config").json()["left_today"]["breakdown"] == 1  # 서버 한도는 안 줄었다
     assert client.post("/api/analysis", json=SP, headers=KEY).status_code == 200
     # 키 모양이 아니면 비밀번호가 필요하다
     assert client.post("/api/analysis", json=SP, headers={"X-Anthropic-Key": "hello"}).status_code == 401
@@ -120,21 +120,21 @@ def test_trial_opens_site_and_counts_per_visitor(monkeypatch):
     a = {"X-Real-IP": "1.1.1.1"}
     b = {"X-Real-IP": "2.2.2.2"}
     cfg = client.get("/api/config", headers=a).json()
-    assert cfg["password_required"] is False and cfg["trial"] is True and cfg["llm_left_today"] == 2
+    assert cfg["password_required"] is False and cfg["trial"] is True and cfg["left_today"]["breakdown"] == 2
     assert client.post("/api/analysis", json=SP, headers=a).status_code == 200  # 비밀번호 없이 들어온다
 
     assert client.post("/api/breakdown", json=SP, headers=a).status_code == 200
     assert client.post("/api/breakdown", json=SP, headers=a).status_code == 200
     r = client.post("/api/breakdown", json=SP, headers=a)
     assert r.status_code == 429 and r.json()["detail"]["code"] == "trial_used"
-    assert client.get("/api/config", headers=a).json()["llm_left_today"] == 0
+    assert client.get("/api/config", headers=a).json()["left_today"]["breakdown"] == 0
 
     # 다른 방문자는 따로 세지만 전체 한도(3)에 걸린다
-    assert client.get("/api/config", headers=b).json()["llm_left_today"] == 1
+    assert client.get("/api/config", headers=b).json()["left_today"]["breakdown"] == 1
     assert client.post("/api/breakdown", json=SP, headers=b).status_code == 200
     r = client.post("/api/breakdown", json=SP, headers=b)
     assert r.status_code == 429 and r.json()["detail"]["code"] == "server_limit"
-    assert client.get("/api/config", headers=b).json()["llm_left_today"] == 0  # 거절된 호출은 안 센다
+    assert client.get("/api/config", headers=b).json()["left_today"]["breakdown"] == 0  # 거절된 호출은 안 센다
 
     # 자기 키는 상관없다
     assert client.post("/api/breakdown", json=SP, headers={**a, **KEY}).status_code == 200
@@ -142,7 +142,7 @@ def test_trial_opens_site_and_counts_per_visitor(monkeypatch):
 
 def test_owner_skips_trial(monkeypatch):
     monkeypatch.setenv("APP_PASSWORD", "film")
-    monkeypatch.setenv("TRIAL_PER_VISITOR", "1")
+    monkeypatch.setenv("TRIAL_BREAKDOWNS", "1")
     monkeypatch.setattr(main, "extract_breakdown", lambda sp, client=None: sp)
     owner = {"X-Real-IP": "1.1.1.1", "X-App-Password": "film"}
     assert client.get("/api/config", headers=owner).json()["trial"] is False
@@ -172,7 +172,7 @@ def test_redis_store(monkeypatch):
     monkeypatch.setattr(g.httpx, "post", fake_post)
     monkeypatch.setenv("KV_REST_API_URL", "https://redis.example")
     monkeypatch.setenv("KV_REST_API_TOKEN", "tok")
-    monkeypatch.setenv("TRIAL_PER_VISITOR", "1")
+    monkeypatch.setenv("TRIAL_BREAKDOWNS", "1")
     monkeypatch.setattr(main, "extract_breakdown", lambda sp, client=None: sp)
     h = {"X-Real-IP": "9.9.9.9"}
     assert client.post("/api/breakdown", json=SP, headers=h).status_code == 200
@@ -182,7 +182,7 @@ def test_redis_store(monkeypatch):
 
 def test_password_guessing_is_locked_out(monkeypatch):
     monkeypatch.setenv("APP_PASSWORD", "film")
-    monkeypatch.setenv("TRIAL_PER_VISITOR", "1")
+    monkeypatch.setenv("TRIAL_BREAKDOWNS", "1")
     h = {"X-Real-IP": "6.6.6.6"}
     for i in range(guard.MAX_PW_FAILS):
         assert client.get("/api/config", headers={**h, "X-App-Password": f"guess{i}"}).json()["owner"] is False
@@ -214,3 +214,23 @@ def test_server_spend_limit_asks_for_key(monkeypatch):
     monkeypatch.setattr(main, "extract_breakdown", broke)
     r = client.post("/api/breakdown", json=SP)
     assert r.status_code == 429 and r.json()["detail"]["code"] == "server_limit"
+
+
+def test_breakdown_and_shotlist_trials_are_separate(monkeypatch):
+    monkeypatch.setenv("TRIAL_PER_VISITOR", "3")  # 예전 설정만 있어도 체험이 켜지고 기본값(2, 10)을 쓴다
+    monkeypatch.setattr(main, "extract_breakdown", lambda sp, client=None: sp)
+    monkeypatch.setattr(main, "make_shotlist", lambda sc, client=None: {"scene_index": sc.index, "approach": "a", "shots": []})
+    h = {"X-Real-IP": "4.4.4.4"}
+    assert client.get("/api/config", headers=h).json()["left_today"] == {"breakdown": 2, "shotlist": 10}
+    scene = {"index": 0, "number": "1", "heading": "S#1", "int_ext": "INT", "location": "a", "sub_location": None,
+             "time_of_day": "DAY", "time_raw": None, "characters": [], "elements": [], "start_line": 0, "end_line": 0,
+             "breakdown": None}
+    for _ in range(2):
+        assert client.post("/api/breakdown", json=SP, headers=h).status_code == 200
+    r = client.post("/api/breakdown", json=SP, headers=h)
+    assert r.status_code == 429 and "브레이크다운" in r.json()["detail"]["message"]
+    for _ in range(10):  # 브레이크다운을 다 써도 샷리스트는 따로
+        assert client.post("/api/shotlist", json=scene, headers=h).status_code == 200
+    r = client.post("/api/shotlist", json=scene, headers=h)
+    assert r.status_code == 429 and "샷리스트" in r.json()["detail"]["message"]
+    assert client.get("/api/config", headers=h).json()["left_today"] == {"breakdown": 0, "shotlist": 0}

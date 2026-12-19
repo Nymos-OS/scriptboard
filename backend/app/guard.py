@@ -4,7 +4,9 @@
   APP_PASSWORD          설정하면 /api/* 요청에 X-App-Password 헤더가 맞아야 한다.
                         TRIAL_PER_VISITOR 를 켜면 비밀번호 없이도 들어오고,
                         비밀번호를 아는 사람(운영자)은 사람당 체험 한도를 받지 않는다
-  TRIAL_PER_VISITOR     방문자 한 명(IP 기준)이 하루에 서버 키로 쓸 수 있는 AI 호출 수. 0 또는 미설정이면 끔
+  TRIAL_BREAKDOWNS      방문자 한 명(IP 기준)이 하루에 서버 키로 돌릴 수 있는 브레이크다운 수 (기본 2)
+  TRIAL_SHOTLISTS       방문자 한 명이 하루에 서버 키로 만들 수 있는 샷리스트 씬 수 (기본 10)
+  TRIAL_PER_VISITOR     예전 설정. 위 둘 중 하나라도, 또는 이것을 설정하면 무료 체험이 켜진다
   DAILY_LLM_LIMIT       서버 키로 나가는 하루(한국 시간) 전체 AI 호출 수. 0 또는 미설정이면 무제한
   MAX_BREAKDOWN_SCENES  서버 키로 브레이크다운 한 번에 보낼 수 있는 씬 수. 0 또는 미설정이면 무제한
   ALLOW_USER_KEY        기본 켜짐. X-Anthropic-Key 헤더로 자기 API 키를 보낸 요청은
@@ -133,13 +135,25 @@ def password_ok(given: str | None) -> bool:
     return not pw or hmac.compare_digest((given or "").encode(), pw.encode())
 
 
-def trial_per_visitor() -> int:
-    return _int_env("TRIAL_PER_VISITOR")
+KINDS = ("breakdown", "shotlist")
+_TRIAL_DEFAULT = {"breakdown": 2, "shotlist": 10}
+_TRIAL_ENV = {"breakdown": "TRIAL_BREAKDOWNS", "shotlist": "TRIAL_SHOTLISTS"}
+
+
+def trial_on() -> bool:
+    return any(_int_env(n) for n in ("TRIAL_PER_VISITOR", *_TRIAL_ENV.values()))
+
+
+def trial_limit(kind: str) -> int:
+    """방문자 한 명이 하루에 쓸 수 있는 횟수. 체험이 꺼져 있으면 0 (한도 없음)."""
+    if not trial_on():
+        return 0
+    return _int_env(_TRIAL_ENV[kind]) or _TRIAL_DEFAULT[kind]
 
 
 def password_required() -> bool:
     """비밀번호 없이는 아예 못 들어오는지. 무료 체험이 켜져 있으면 누구나 들어온다."""
-    return bool(password()) and not trial_per_visitor()
+    return bool(password()) and not trial_on()
 
 
 MAX_PW_FAILS = 10  # 방문자 한 명이 하루에 틀릴 수 있는 비밀번호 횟수
@@ -176,8 +190,8 @@ def _global_key() -> str:
     return f"llm:{_today()}"
 
 
-def _visitor_key(vid: str) -> str:
-    return f"trial:{_today()}:{vid}"
+def _visitor_key(vid: str, kind: str) -> str:
+    return f"trial:{_today()}:{kind}:{vid}"
 
 
 # ── 남은 횟수 ────────────────────────────────────────────────
@@ -190,31 +204,38 @@ def llm_left() -> int | None:
     return max(0, limit - used)
 
 
-def trial_left(vid: str, owner: bool = False) -> int | None:
-    """이 방문자가 오늘 서버 키로 더 쓸 수 있는 횟수. 한도가 없으면 None."""
-    left = llm_left()
-    per = trial_per_visitor()
-    if per and not owner:
-        used = _safe(lambda: _store().get(_visitor_key(vid)), 0)
-        mine = max(0, per - used)
-        left = mine if left is None else min(left, mine)
-    return left
+def trial_left(vid: str, owner: bool = False) -> dict[str, int | None]:
+    """이 방문자가 오늘 서버 키로 더 쓸 수 있는 횟수 (종류별). 한도가 없으면 None."""
+    total = llm_left()
+    out: dict[str, int | None] = {}
+    for kind in KINDS:
+        left = total
+        per = trial_limit(kind)
+        if per and not owner:
+            used = _safe(lambda: _store().get(_visitor_key(vid, kind)), 0)
+            mine = max(0, per - used)
+            left = mine if left is None else min(left, mine)
+        out[kind] = left
+    return out
 
 
-def take_llm_call(vid: str = "-", owner: bool = False) -> list[str]:
+_KIND_KO = {"breakdown": "브레이크다운", "shotlist": "샷리스트"}
+
+
+def take_llm_call(kind: str, vid: str = "-", owner: bool = False) -> list[str]:
     """서버 키로 AI 호출 한 번을 쓴다. 한도를 넘으면 429. 돌려줄 때 쓸 카운터 이름을 준다."""
     store = _store()
     limit = _int_env("DAILY_LLM_LIMIT")
-    per = 0 if owner else trial_per_visitor()
+    per = 0 if owner else trial_limit(kind)
     taken: list[str] = []
     try:
         if per:
-            k = _visitor_key(vid)
+            k = _visitor_key(vid, kind)
             taken.append(k)
             if _safe(lambda: store.incr(k), 0) > per:
                 raise HTTPException(429, {
                     "code": "trial_used",
-                    "message": f"오늘 무료 체험 {per}번을 다 썼어요. 내 API 키를 넣으면 계속 쓸 수 있어요",
+                    "message": f"오늘 무료 {_KIND_KO[kind]} {per}번을 다 썼어요. 내 API 키를 넣으면 계속 쓸 수 있어요",
                 })
         if limit:
             k = _global_key()
