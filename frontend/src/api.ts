@@ -28,7 +28,7 @@ function authHeaders(extra: Record<string, string> = {}): Record<string, string>
 }
 const JSON_HEADERS = () => authHeaders({ 'Content-Type': 'application/json' })
 
-export interface ServerConfig { password_required: boolean; trial?: boolean; llm_left_today: number | null; user_key_allowed?: boolean }
+export interface ServerConfig { password_required: boolean; trial?: boolean; owner?: boolean; llm_left_today: number | null; user_key_allowed?: boolean }
 
 export async function getConfig(): Promise<ServerConfig> {
   if (DEMO) return { password_required: false, trial: false, llm_left_today: null, user_key_allowed: false }
@@ -37,14 +37,11 @@ export async function getConfig(): Promise<ServerConfig> {
   return r.json()
 }
 
-/** 비밀번호가 맞는지 확인 (가벼운 분석 API로 시험) */
+/** 비밀번호가 맞는지 확인. 서버 설정 요청에 실어 보내면 운영자인지 알려준다 (틀린 시도는 서버가 센다) */
 export async function checkPassword(pw: string): Promise<boolean> {
-  const r = await fetch('/api/analysis', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'X-App-Password': pw },
-    body: JSON.stringify({ format: 'korean', title: null, metadata: {}, scenes: [] }),
-  })
-  return r.ok
+  const r = await fetch('/api/config', { headers: { 'X-App-Password': pw } })
+  if (!r.ok) return false
+  return (await r.json()).owner === true
 }
 
 const DEMO_ONLY = '데모에서는 준비된 샘플 시나리오만 쓸 수 있어요. 내 시나리오는 로컬에서 실행해 주세요 (README 참고)'

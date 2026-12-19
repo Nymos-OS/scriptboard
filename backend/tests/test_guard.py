@@ -22,7 +22,7 @@ def clean(monkeypatch):
 
 def test_open_by_default():
     assert client.get("/api/config").json() == {
-        "password_required": False, "trial": False, "llm_left_today": None, "user_key_allowed": True,
+        "password_required": False, "trial": False, "owner": False, "llm_left_today": None, "user_key_allowed": True,
     }
     assert client.post("/api/analysis", json=SP).status_code == 200
 
@@ -185,13 +185,22 @@ def test_password_guessing_is_locked_out(monkeypatch):
     monkeypatch.setenv("TRIAL_PER_VISITOR", "1")
     h = {"X-Real-IP": "6.6.6.6"}
     for i in range(guard.MAX_PW_FAILS):
-        assert client.get("/api/config", headers={**h, "X-App-Password": f"guess{i}"}).status_code == 200
-    r = client.get("/api/config", headers={**h, "X-App-Password": "film"})
-    assert r.status_code == 429  # 맞혀도 그날은 막힌다
-    assert client.get("/api/config", headers=h).status_code == 200  # 비밀번호 없이 체험은 된다
+        assert client.get("/api/config", headers={**h, "X-App-Password": f"guess{i}"}).json()["owner"] is False
+    # 맞혀도 그날은 운영자로 받지 않는다. 그래도 체험은 그대로 쓸 수 있다
+    r = client.get("/api/config", headers={**h, "X-App-Password": "film"}).json()
+    assert r["owner"] is False and r["trial"] is True
+    assert client.post("/api/analysis", json=SP, headers={**h, "X-App-Password": "old"}).status_code == 200
     # 다른 방문자는 상관없다
-    other = client.get("/api/config", headers={"X-Real-IP": "7.7.7.7", "X-App-Password": "film"}).json()
-    assert other["trial"] is False
+    assert client.get("/api/config", headers={"X-Real-IP": "7.7.7.7", "X-App-Password": "film"}).json()["owner"] is True
+
+
+def test_lockout_without_trial_blocks(monkeypatch):
+    monkeypatch.setenv("APP_PASSWORD", "film")
+    h = {"X-Real-IP": "5.5.5.5"}
+    for i in range(guard.MAX_PW_FAILS - 1):
+        assert client.post("/api/analysis", json=SP, headers={**h, "X-App-Password": f"g{i}"}).status_code == 401
+    assert client.post("/api/analysis", json=SP, headers={**h, "X-App-Password": "last"}).status_code == 429
+    assert client.post("/api/analysis", json=SP, headers={**h, "X-App-Password": "film"}).status_code == 429
 
 
 def test_server_spend_limit_asks_for_key(monkeypatch):

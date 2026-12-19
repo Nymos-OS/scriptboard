@@ -50,15 +50,15 @@ def _client_ip(request: Request) -> str | None:
 async def require_password(request: Request, call_next):
     # 공개 배포에서 APP_PASSWORD 를 설정하면 API는 비밀번호가 있어야 쓸 수 있다
     path = request.url.path
+    request.state.owner = False
     if path.startswith("/api/") and request.method != "OPTIONS":
-        try:
-            guard.note_password(guard.visitor_id(_client_ip(request)), request.headers.get("x-app-password"))
-        except HTTPException as e:
-            return JSONResponse({"detail": e.detail}, status_code=e.status_code)
-    if path.startswith("/api/") and path not in guard.OPEN_PATHS and request.method != "OPTIONS":
-        own_key = guard.user_key(request.headers.get("x-anthropic-key"))
-        if guard.password_required() and not own_key and not guard.password_ok(request.headers.get("x-app-password")):
-            return JSONResponse({"detail": "비밀번호가 맞지 않아요"}, status_code=401)
+        owner, locked = guard.check_password(guard.visitor_id(_client_ip(request)), request.headers.get("x-app-password"))
+        request.state.owner = owner
+        if path not in guard.OPEN_PATHS and guard.password_required() and not owner:
+            if not guard.user_key(request.headers.get("x-anthropic-key")):
+                if locked:
+                    return JSONResponse({"detail": "비밀번호를 너무 많이 틀렸어요. 내일 다시 시도해 주세요"}, status_code=429)
+                return JSONResponse({"detail": "비밀번호가 맞지 않아요"}, status_code=401)
     return await call_next(request)
 
 
@@ -81,7 +81,7 @@ def health() -> dict[str, str]:
 
 
 def _visitor(request: Request) -> tuple[str, bool]:
-    return guard.visitor_id(_client_ip(request)), guard.is_owner(request.headers.get("x-app-password"))
+    return guard.visitor_id(_client_ip(request)), bool(getattr(request.state, "owner", False))
 
 
 @app.get("/api/config")
@@ -91,6 +91,7 @@ def config(request: Request) -> dict:
     return {
         "password_required": guard.password_required(),
         "trial": bool(guard.trial_per_visitor()) and not owner,
+        "owner": owner,
         "llm_left_today": guard.trial_left(vid, owner),
         "user_key_allowed": guard.user_key_allowed(),
     }
