@@ -15,7 +15,7 @@ from fastapi.staticfiles import StaticFiles
 import anthropic
 from dotenv import load_dotenv
 
-from . import guard
+from . import guard, visitors
 from .analysis import Analysis, analyze
 from .shotlist import ShotList, make_shotlist
 from .schedule import Schedule, build_schedule
@@ -88,6 +88,8 @@ def _visitor(request: Request) -> tuple[str, bool]:
 def config(request: Request) -> dict:
     """화면이 처음 뜰 때 묻는 서버 설정: 비밀번호 필요 여부, 이 방문자가 오늘 더 쓸 수 있는 AI 호출 수."""
     vid, owner = _visitor(request)
+    if request.query_params.get("visit") == "1":  # 화면이 처음 뜰 때만 방문으로 센다
+        visitors.record(_client_ip(request), request.headers, "visit", owner=owner)
     return {
         "password_required": guard.password_required(),
         "trial": guard.trial_on() and not owner,
@@ -95,6 +97,14 @@ def config(request: Request) -> dict:
         "left_today": guard.trial_left(vid, owner),
         "user_key_allowed": guard.user_key_allowed(),
     }
+
+
+@app.get("/api/admin/visitors")
+def admin_visitors(request: Request) -> dict:
+    """운영자(비밀번호를 맞게 보낸 사람)만 볼 수 있는 최근 방문 기록."""
+    if not getattr(request.state, "owner", False):
+        raise HTTPException(403, "운영자 비밀번호로 들어와야 볼 수 있어요")
+    return {"enabled": visitors.enabled(), "days": visitors.days(), "visitors": visitors.recent()}
 
 
 @app.post("/api/parse", response_model=Screenplay)
@@ -119,14 +129,18 @@ def _call_llm(request: Request, kind: str, fn, *args):
     own_key = guard.user_key(request.headers.get("x-anthropic-key"))
     if own_key:
         client = anthropic.Anthropic(api_key=own_key)
-        return _llm_errors(fn, *args, client=client, own_key=True)
+        result = _llm_errors(fn, *args, client=client, own_key=True)
+        visitors.record(_client_ip(request), request.headers, kind, own_key=True)
+        return result
     vid, owner = _visitor(request)
     taken = guard.take_llm_call(kind, vid, owner)
     try:
-        return _llm_errors(fn, *args)
+        result = _llm_errors(fn, *args)
     except BaseException:
         guard.refund_llm_call(taken)
         raise
+    visitors.record(_client_ip(request), request.headers, kind, owner=owner)
+    return result
 
 
 def _llm_errors(fn, *args, client: anthropic.Anthropic | None = None, own_key: bool = False):

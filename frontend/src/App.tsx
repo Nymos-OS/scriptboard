@@ -7,6 +7,7 @@ import PrintView from './PrintView'
 import { downloadCsv } from './csv'
 import { downloadPrompts } from './prompts'
 import OnSetView from './OnSetView'
+import VisitorsPanel from './VisitorsPanel'
 import { EMPTY_ONSET, type OnSet } from './onset'
 import { DEMO, loadDemo } from './demo'
 import { BREAKDOWN_COLS, INT_EXT_LABEL, TIME_LABEL, stripClass, type ListKey } from './labels'
@@ -38,10 +39,11 @@ export default function App() {
   const [needPw, setNeedPw] = useState(false)
   const [ownKey, setOwnKey] = useState(() => !DEMO && !!getUserKey())
   const [askKey, setAskKey] = useState<string | null>(null)
+  const [showVisitors, setShowVisitors] = useState(false)
 
   // 공개 서버면 비밀번호부터 확인한다
   useEffect(() => {
-    getConfig().then(async (c) => {
+    getConfig(true).then(async (c) => {
       setCfg(c)
       if (!c.user_key_allowed && getUserKey()) { clearUserKey(); setOwnKey(false) }
       // 저장해 둔 비밀번호가 바뀌었으면 지운다 (틀린 비밀번호를 계속 보내면 서버가 막는다)
@@ -337,6 +339,18 @@ export default function App() {
             <span className="chip strip-night-ext">밤 실외</span>
           </p>}
         </>
+      )}
+      {cfg?.owner && (
+        <div className="owner-bar">
+          <button className="linkish" onClick={() => setShowVisitors(!showVisitors)}>{showVisitors ? '방문 기록 닫기' : '👥 방문 기록 (운영자)'}</button>
+          {showVisitors && <VisitorsPanel />}
+        </div>
+      )}
+      {!DEMO && (
+        <footer className="privacy muted small">
+          남용 방지와 이용 통계를 위해 접속 IP와 대략적인 지역(나라·도시), 방문·AI 사용 횟수를 30일 동안 보관한 뒤 지워요.
+          시나리오 내용과 API 키는 서버에 저장하지 않아요. 작업 내용은 이 브라우저와 내가 저장한 프로젝트 파일에만 남아요.
+        </footer>
       )}
     </div>
   )

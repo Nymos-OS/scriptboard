@@ -30,9 +30,9 @@ const JSON_HEADERS = () => authHeaders({ 'Content-Type': 'application/json' })
 
 export interface ServerConfig { password_required: boolean; trial?: boolean; owner?: boolean; left_today?: { breakdown: number | null; shotlist: number | null }; user_key_allowed?: boolean }
 
-export async function getConfig(): Promise<ServerConfig> {
+export async function getConfig(visit = false): Promise<ServerConfig> {
   if (DEMO) return { password_required: false, trial: false, user_key_allowed: false }
-  const r = await fetch('/api/config', { headers: authHeaders() })
+  const r = await fetch(visit ? '/api/config?visit=1' : '/api/config', { headers: authHeaders() })
   if (!r.ok) return { password_required: false }
   return r.json()
 }
@@ -146,4 +146,14 @@ export async function getShotList(scene: Scene): Promise<ShotList> {
       body: JSON.stringify(scene),
     }),
   )
+}
+
+export interface VisitorRow {
+  ip: string; country?: string; city?: string; first: string; last: string
+  visits: number; breakdown: number; shotlist: number; own_key: boolean; owner: boolean
+}
+
+/** 운영자만: 최근 방문 기록 */
+export async function getVisitors(): Promise<{ enabled: boolean; days: number; visitors: VisitorRow[] }> {
+  return handle(await fetch('/api/admin/visitors', { headers: authHeaders() }))
 }

@@ -52,6 +52,8 @@ class _Memory:
     def __init__(self) -> None:
         self.lock = threading.Lock()
         self.data: dict[str, int] = {}
+        self.docs: dict[str, str] = {}      # 방문 기록 (JSON 문자열)
+        self.zset: dict[str, dict[str, float]] = {}
 
     def get(self, key: str) -> int:
         with self.lock:
@@ -66,9 +68,36 @@ class _Memory:
             self.data[key] = max(0, self.data.get(key, 0) + by)
             return self.data[key]
 
+    def get_doc(self, key: str) -> str | None:
+        with self.lock:
+            return self.docs.get(key)
+
+    def set_doc(self, key: str, value: str, ttl: int) -> None:
+        with self.lock:
+            self.docs[key] = value
+
+    def zadd(self, key: str, member: str, score: float, older_than: float) -> None:
+        with self.lock:
+            z = self.zset.setdefault(key, {})
+            z[member] = score
+            for m in [m for m, sc in z.items() if sc < older_than]:
+                del z[m]
+                self.docs.pop(f"visit:{m}", None)
+
+    def zrecent(self, key: str, limit: int) -> list[str]:
+        with self.lock:
+            z = self.zset.get(key, {})
+            return [m for m, _ in sorted(z.items(), key=lambda x: -x[1])[:limit]]
+
+    def get_docs(self, keys: list[str]) -> list[str | None]:
+        with self.lock:
+            return [self.docs.get(k) for k in keys]
+
     def reset(self) -> None:
         with self.lock:
             self.data.clear()
+            self.docs.clear()
+            self.zset.clear()
 
 
 class _Redis:
@@ -88,6 +117,23 @@ class _Redis:
 
     def incr(self, key: str, by: int = 1) -> int:
         return int(self._pipe(["INCRBY", key, by], ["EXPIRE", key, TTL])[0])
+
+    def get_doc(self, key: str) -> str | None:
+        return self._pipe(["GET", key])[0]
+
+    def set_doc(self, key: str, value: str, ttl: int) -> None:
+        self._pipe(["SET", key, value, "EX", ttl])
+
+    def zadd(self, key: str, member: str, score: float, older_than: float) -> None:
+        self._pipe(["ZADD", key, score, member], ["ZREMRANGEBYSCORE", key, "-inf", older_than])
+
+    def zrecent(self, key: str, limit: int) -> list[str]:
+        return self._pipe(["ZRANGE", key, 0, limit - 1, "REV"])[0] or []
+
+    def get_docs(self, keys: list[str]) -> list[str | None]:
+        if not keys:
+            return []
+        return self._pipe(["MGET", *keys])[0]
 
     def reset(self) -> None:
         pass

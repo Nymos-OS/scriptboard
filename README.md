@@ -160,6 +160,8 @@ http://localhost:5173 에서 시나리오 파일을 올리고 **브레이크다�
 | `MAX_BREAKDOWN_SCENES` | 서버 키로 브레이크다운 한 번에 받을 최대 씬 수 |
 | `APP_PASSWORD` | 체험을 끄면 비밀번호를 아는 사람만 들어온다. 체험을 켜면 운영자용: 이 비밀번호로 들어온 사람은 사람당 한도를 받지 않는다 |
 | `ALLOW_USER_KEY` | 기본 켜짐. 사용자가 자기 API 키를 넣으면 위 한도 없이 그 키로 부른다. `0`이면 끔 |
+| `LOG_VISITORS` | 기본 켜짐. 방문 기록(IP, 나라·도시, 처음·마지막 방문, 방문·AI 사용 횟수)을 남기고, 운영자 비밀번호로 들어오면 화면 아래 👥 방문 기록에서 본다. `0`이면 끔 |
+| `VISITOR_LOG_DAYS` | 방문 기록 보관 기간 (기본 30일). 지나면 저절로 지워진다 |
 | `KV_REST_API_URL`, `KV_REST_API_TOKEN` | Upstash Redis. 넣으면 횟수를 Redis에 세서 정확해진다 (Vercel Marketplace에서 Upstash를 연결하면 자동으로 들어온다) |
 
 사용자 API 키는 브라우저(localStorage)에만 저장되고, 요청마다 `X-Anthropic-Key` 헤더로 와서 그 호출에만 쓰인다. 서버는 저장하거나 로그에 남기지 않는다.
@@ -169,6 +171,7 @@ http://localhost:5173 에서 시나리오 파일을 올리고 **브레이크다�
 - 함수는 한 번에 최대 300초 (Hobby). 190씬 장편 브레이크다운이 1~2분이라 들어간다.
 - Redis를 연결하지 않으면 횟수를 서버 메모리에 세는 거라, 인스턴스가 여러 개 뜨거나 새로 뜨면 느슨해진다.
   어느 쪽이든 확실한 상한은 [Claude Console](https://console.anthropic.com)의 월 사용 한도(spend limit)로 건다.
+- 방문 기록은 IP라 개인정보다. 화면 아래에 수집 항목·목적·보관 기간 안내가 뜨고, 기간이 지나면 Redis에서 저절로 지워진다.
 - 서버는 시나리오를 저장하지 않는다 (작업 내용은 사용자 브라우저와 프로젝트 파일에만 남는다).
 
 `Dockerfile`로 다른 곳(Render, Fly.io 등)에 올릴 수도 있다: `docker build -t scriptboard .` → `docker run -p 8000:8000 --env-file backend/.env scriptboard`

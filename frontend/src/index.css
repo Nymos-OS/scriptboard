@@ -609,3 +609,10 @@ header.marquee .sub { font-weight: 500; letter-spacing: -0.01em; }
 .onset-empty { display: flex; flex-direction: column; align-items: center; gap: 10px; }
 .onset-empty p { margin: 0; }
 .onset-empty .primary { padding: 12px 18px; border-radius: 10px; border: 0; background: var(--neon); color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+
+/* 운영자 방문 기록, 개인정보 안내 */
+.owner-bar { margin-top: 24px; }
+.visitors { margin-top: 10px; }
+.visitors td.mono { font-family: var(--type); font-size: 12px; }
+footer.privacy { margin-top: 32px; padding-top: 14px; border-top: 1px solid var(--line); line-height: 1.6; }
+@media print { footer.privacy, .owner-bar { display: none; } }
