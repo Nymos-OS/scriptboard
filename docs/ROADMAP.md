@@ -38,3 +38,4 @@
 - [x] 스케줄표, 콜시트, 샷리스트 PDF 출력
 - [x] API 키 없이 도는 데모판 + GitHub Pages 배포
 - [x] GitHub Actions CI (pytest, lint, build)
+- [x] 실제 서비스 배포 준비: Docker 이미지, Render 블루프린트, 비밀번호, 하루 AI 호출 한도

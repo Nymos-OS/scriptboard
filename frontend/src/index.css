@@ -262,3 +262,13 @@ tr.detail td { background: #fafaf9; }
 .ps-table th:nth-child(3) { width: 120px; }
 .ps-table th:nth-child(5) { width: 48px; }
 .ps-frame svg { width: 100%; }
+
+/* ---- 비밀번호 ---- */
+.gate { max-width: 380px; margin: 12vh auto 0; padding: 28px; background: #fff; border: 1px solid var(--line); border-radius: 12px; display: flex; flex-direction: column; gap: 12px; }
+.gate h1 { margin: 0; font-size: 24px; }
+.gate p { margin: 0; }
+.gate input { font: inherit; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; }
+.gate .error { margin: 0; }
+.gate button { padding: 10px; border-radius: 8px; border: 0; background: var(--accent); color: #fff; font-weight: 600; cursor: pointer; }
+.gate button:disabled { opacity: .55; cursor: default; }
+.gate a { color: var(--accent); }

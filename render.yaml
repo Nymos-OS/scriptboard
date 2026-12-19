@@ -1,0 +1,19 @@
+# Render 블루프린트: Render 대시보드 → New → Blueprint → 이 저장소 선택
+services:
+  - type: web
+    name: scriptboard
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: ANTHROPIC_API_KEY
+        sync: false          # 대시보드에서 직접 입력 (저장소에 넣지 않음)
+      - key: APP_PASSWORD
+        sync: false          # 친구들에게 알려줄 비밀번호
+      - key: LLM_MODEL
+        value: claude-haiku-5-5
+      - key: DAILY_LLM_LIMIT
+        value: "40"          # 하루 AI 호출 한도 (브레이크다운 1번 = 1, 샷리스트 1씬 = 1)
+      - key: MAX_BREAKDOWN_SCENES
+        value: "200"

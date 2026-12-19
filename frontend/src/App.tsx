@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { getAnalysis, getShotList, parseScript, runBreakdown } from './api'
+import { AuthError, checkPassword, getAnalysis, getConfig, getPassword, getShotList, parseScript, runBreakdown, setPassword, type ServerConfig } from './api'
 import { ShotListView } from './Storyboard'
 import Dashboard from './Dashboard'
 import ScheduleView from './ScheduleView'
@@ -30,6 +30,22 @@ export default function App() {
   const [resume, setResume] = useState<Project | null>(() => (DEMO ? null : loadAutosave()))
   const [saveWarn, setSaveWarn] = useState(false)
   const started = useRef(false)
+  const [cfg, setCfg] = useState<ServerConfig | null>(null)
+  const [needPw, setNeedPw] = useState(false)
+
+  // 공개 서버면 비밀번호부터 확인한다
+  useEffect(() => {
+    getConfig().then(async (c) => {
+      setCfg(c)
+      if (c.password_required && !(getPassword() && (await checkPassword(getPassword())))) setNeedPw(true)
+    }).catch(() => {})
+  }, [])
+
+  function fail(e: unknown) {
+    if (e instanceof AuthError) setNeedPw(true)
+    setError((e as Error).message)
+  }
+  const refreshQuota = () => { getConfig().then(setCfg).catch(() => {}) }
 
   // 데모는 샘플 시나리오를 바로 띄운다
   useEffect(() => {
@@ -79,9 +95,10 @@ export default function App() {
       const list = await getShotList(scene)
       setShots((prev) => ({ ...prev, [scene.index]: list }))
     } catch (e) {
-      setError((e as Error).message)
+      fail(e)
     } finally {
       setShotBusy(null)
+      refreshQuota()
     }
   }
 
@@ -120,7 +137,7 @@ export default function App() {
       setSp(await parseScript(file))
     } catch (e) {
       setSp(null)
-      setError((e as Error).message)
+      fail(e)
     } finally {
       setBusy(null)
     }
@@ -133,13 +150,18 @@ export default function App() {
     try {
       setSp(await runBreakdown(sp))
     } catch (e) {
-      setError((e as Error).message)
+      fail(e)
     } finally {
       setBusy(null)
+      refreshQuota()
     }
   }
 
   const hasBreakdown = sp?.scenes.some((s) => s.breakdown) ?? false
+
+  if (needPw) {
+    return <PasswordGate onOk={() => { setNeedPw(false); setError(null); refreshQuota() }} />
+  }
   const baseName = (fileName ?? 'script').replace(/\.[^.]+$/, '')
 
   return (
@@ -207,6 +229,9 @@ export default function App() {
               </button>
             </div>
           </section>
+          {cfg?.llm_left_today != null && (
+            <p className="muted small">이 서버의 오늘 남은 AI 사용: {cfg.llm_left_today}번 (브레이크다운 1번, 샷리스트 씬당 1번)</p>
+          )}
           {saveWarn && <p className="muted small">시나리오가 커서 브라우저 자동 저장이 안 돼요. 💾 프로젝트 저장으로 파일에 남겨 주세요.</p>}
 
           <div className="tabs">
@@ -268,6 +293,31 @@ function Tags({ items, loading }: { items: string[] | undefined; loading: boolea
   if (loading) return <span className="skeleton" />
   if (!items || items.length === 0) return <span className="muted">-</span>
   return <>{items.map((t, i) => <span key={i} className="tag">{t}</span>)}</>
+}
+
+function PasswordGate({ onOk }: { onOk: () => void }) {
+  const [pw, setPw] = useState('')
+  const [bad, setBad] = useState(false)
+  const [busy, setBusy] = useState(false)
+  async function submit(e: React.FormEvent) {
+    e.preventDefault()
+    setBusy(true)
+    const ok = await checkPassword(pw)
+    setBusy(false)
+    if (ok) { setPassword(pw); onOk() } else setBad(true)
+  }
+  return (
+    <div className="app">
+      <form className="gate" onSubmit={submit}>
+        <h1>Scriptboard</h1>
+        <p className="muted">초대받은 분만 쓸 수 있어요. 받은 비밀번호를 입력해 주세요.</p>
+        <input type="password" autoFocus value={pw} onChange={(e) => { setPw(e.target.value); setBad(false) }} placeholder="비밀번호" />
+        {bad && <div className="error">비밀번호가 맞지 않아요</div>}
+        <button className="primary" disabled={!pw || busy}>{busy ? '확인 중…' : '들어가기'}</button>
+        <p className="muted small">비밀번호 없이 둘러보려면 <a href="https://nymos-os.github.io/scriptboard/">데모</a>를 써 주세요.</p>
+      </form>
+    </div>
+  )
 }
 
 const EMPTY_BREAKDOWN: Breakdown = {

@@ -1,9 +1,42 @@
 import { DEMO, loadDemo, wait } from './demo'
 import type { Analysis, Scene, Schedule, Screenplay, ShotList } from './types'
 
+const PW_KEY = 'scriptboard:password'
+export const getPassword = () => localStorage.getItem(PW_KEY) ?? ''
+export const setPassword = (pw: string) => localStorage.setItem(PW_KEY, pw)
+
+/** 비밀번호가 틀렸을 때 화면이 비밀번호 입력창을 다시 띄우도록 알린다 */
+export class AuthError extends Error {}
+
+function authHeaders(extra: Record<string, string> = {}): Record<string, string> {
+  const pw = getPassword()
+  return pw ? { ...extra, 'X-App-Password': pw } : extra
+}
+const JSON_HEADERS = () => authHeaders({ 'Content-Type': 'application/json' })
+
+export interface ServerConfig { password_required: boolean; llm_left_today: number | null }
+
+export async function getConfig(): Promise<ServerConfig> {
+  if (DEMO) return { password_required: false, llm_left_today: null }
+  const r = await fetch('/api/config')
+  if (!r.ok) return { password_required: false, llm_left_today: null }
+  return r.json()
+}
+
+/** 비밀번호가 맞는지 확인 (가벼운 분석 API로 시험) */
+export async function checkPassword(pw: string): Promise<boolean> {
+  const r = await fetch('/api/analysis', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-App-Password': pw },
+    body: JSON.stringify({ format: 'korean', title: null, metadata: {}, scenes: [] }),
+  })
+  return r.status !== 401
+}
+
 const DEMO_ONLY = '데모에서는 준비된 샘플 시나리오만 쓸 수 있어요. 내 시나리오는 로컬에서 실행해 주세요 (README 참고)'
 
 async function handle<T>(res: Response): Promise<T> {
+  if (res.status === 401) throw new AuthError('비밀번호를 다시 입력해 주세요')
   if (!res.ok) {
     let msg = `서버 오류 (${res.status})`
     try {
@@ -28,7 +61,7 @@ export async function parseScript(file: File): Promise<Screenplay> {
   if (DEMO) throw new Error(DEMO_ONLY)
   const form = new FormData()
   form.append('file', file)
-  return handle(await fetch('/api/parse', { method: 'POST', body: form }))
+  return handle(await fetch('/api/parse', { method: 'POST', body: form, headers: authHeaders() }))
 }
 
 export async function runBreakdown(sp: Screenplay): Promise<Screenplay> {
@@ -41,7 +74,7 @@ export async function runBreakdown(sp: Screenplay): Promise<Screenplay> {
   return handle(
     await fetch('/api/breakdown', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: JSON_HEADERS(),
       body: JSON.stringify(sp),
     }),
   )
@@ -55,7 +88,7 @@ export async function getAnalysis(sp: Screenplay): Promise<Analysis> {
   return handle(
     await fetch('/api/analysis', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: JSON_HEADERS(),
       body: JSON.stringify(sp),
     }),
   )
@@ -72,7 +105,7 @@ export async function getSchedule(sp: Screenplay, pagesPerDay: number): Promise<
   return handle(
     await fetch(`/api/schedule?pages_per_day=${pagesPerDay}`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: JSON_HEADERS(),
       body: JSON.stringify(sp),
     }),
   )
@@ -92,7 +125,7 @@ export async function getShotList(scene: Scene): Promise<ShotList> {
   return handle(
     await fetch('/api/shotlist', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: JSON_HEADERS(),
       body: JSON.stringify(scene),
     }),
   )

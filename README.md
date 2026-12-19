@@ -50,6 +50,7 @@ backend/
 frontend/              React + Vite 화면 (차트는 라이브러리 없이 SVG)
 demo/                  데모용 창작 시나리오와 미리 만든 AI 결과
 .github/workflows/     CI(테스트, 빌드) + GitHub Pages 데모 배포
+Dockerfile, render.yaml 실제 서비스 배포 (화면 + 백엔드)
 docs/ROADMAP.md        단계별 계획
 ```
 
@@ -87,6 +88,27 @@ http://localhost:5173 에서 시나리오 파일을 올리고 **브레이크다�
 데모판을 로컬에서 보려면 `$env:VITE_DEMO="1"; npm run dev` (백엔드 필요 없음).
 데모 데이터는 `backend`에서 `python -m scripts.build_demo`로 다시 만들고,
 `--llm`을 붙이면 Claude API로 브레이크다운과 샷리스트를 새로 뽑는다 (지금 들어 있는 건 직접 쓴 예시 결과).
+
+## 배포 (실제 서비스, Render)
+
+`Dockerfile` 하나로 화면과 백엔드를 같이 띄운다. 공개 서버라서 아래 보호 장치를 환경변수로 켠다.
+
+| 환경변수 | 뜻 |
+|---|---|
+| `ANTHROPIC_API_KEY` | Claude API 키 (저장소에 넣지 말고 Render 대시보드에서 입력) |
+| `APP_PASSWORD` | 설정하면 비밀번호를 아는 사람만 쓸 수 있다 |
+| `DAILY_LLM_LIMIT` | 하루 AI 호출 한도 (브레이크다운 1번 = 1, 샷리스트 1씬 = 1). 실패한 호출은 세지 않는다 |
+| `MAX_BREAKDOWN_SCENES` | 브레이크다운 한 번에 받을 최대 씬 수 |
+| `LLM_MODEL` | 기본 `claude-haiku-5-5` (render.yaml) |
+
+1. [Render](https://render.com)에 GitHub로 가입
+2. **New → Blueprint** → 이 저장소 선택 (`render.yaml`을 읽는다)
+3. `ANTHROPIC_API_KEY`, `APP_PASSWORD` 입력 → **Apply**
+
+main에 push하면 자동으로 다시 배포된다. 무료 플랜은 15분 동안 접속이 없으면 잠들어서, 첫 접속은 1분쯤 걸린다.
+서버는 시나리오를 저장하지 않는다 (작업 내용은 사용자 브라우저와 프로젝트 파일에만 남는다).
+
+로컬에서 이미지 확인: `docker build -t scriptboard .` → `docker run -p 8000:8000 --env-file backend/.env scriptboard`
 
 ## 지원하는 한국어 형식
 

@@ -4,12 +4,18 @@ from __future__ import annotations
 
 from typing import Literal
 
-from fastapi import Body, FastAPI, File, HTTPException, Query, UploadFile
+import os
+from pathlib import Path
+
+from fastapi import Body, FastAPI, File, HTTPException, Query, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
 
 import anthropic
 from dotenv import load_dotenv
 
+from . import guard
 from .analysis import Analysis, analyze
 from .shotlist import ShotList, make_shotlist
 from .schedule import Schedule, build_schedule
@@ -29,6 +35,18 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+
+
+@app.middleware("http")
+async def require_password(request: Request, call_next):
+    # 공개 배포에서 APP_PASSWORD 를 설정하면 API는 비밀번호가 있어야 쓸 수 있다
+    path = request.url.path
+    if path.startswith("/api/") and path not in guard.OPEN_PATHS and request.method != "OPTIONS":
+        if not guard.password_ok(request.headers.get("x-app-password")):
+            return JSONResponse({"detail": "비밀번호가 맞지 않아요"}, status_code=401)
+    return await call_next(request)
+
+
 MAX_BYTES = 20 * 1024 * 1024  # PDF 시나리오집도 받을 수 있게
 
 
@@ -45,6 +63,12 @@ def _decode(data: bytes) -> str:
 @app.get("/api/health")
 def health() -> dict[str, str]:
     return {"status": "ok"}
+
+
+@app.get("/api/config")
+def config() -> dict:
+    """화면이 처음 뜰 때 묻는 서버 설정: 비밀번호 필요 여부, 오늘 남은 AI 호출 수."""
+    return {"password_required": bool(guard.password()), "llm_left_today": guard.llm_left()}
 
 
 @app.post("/api/parse", response_model=Screenplay)
@@ -64,7 +88,16 @@ async def parse(
 
 
 def _call_llm(fn, *args):
-    """LLM 호출 에러를 사용자에게 보여줄 메시지로 바꾼다."""
+    """LLM 호출 에러를 사용자에게 보여줄 메시지로 바꾼다. 하루 한도도 여기서 센다."""
+    guard.take_llm_call()
+    try:
+        return fn(*args)
+    except BaseException:
+        guard.refund_llm_call()
+        raise
+
+
+def _llm_errors(fn, *args):
     try:
         return fn(*args)
     except BreakdownError as e:
@@ -82,13 +115,14 @@ def _call_llm(fn, *args):
 @app.post("/api/breakdown", response_model=Screenplay)
 def breakdown(screenplay: Screenplay) -> Screenplay:
     """/api/parse 결과를 그대로 보내면 씬마다 breakdown을 채워서 돌려준다."""
-    return _call_llm(extract_breakdown, screenplay)
+    guard.check_scene_count(len(screenplay.scenes))
+    return _call_llm(_llm_errors, extract_breakdown, screenplay)
 
 
 @app.post("/api/shotlist", response_model=ShotList)
 def shotlist(scene: Scene) -> ShotList:
     """씬 하나의 샷리스트 (샷 사이즈, 앵글, 렌즈, 카메라 무빙)."""
-    return _call_llm(make_shotlist, scene)
+    return _call_llm(_llm_errors, make_shotlist, scene)
 
 
 @app.post("/api/analysis", response_model=Analysis)
@@ -104,3 +138,9 @@ def schedule(
 ) -> Schedule:
     """같은 장소를 몰아 찍고 배우 대기일을 줄이는 촬영 순서 초안."""
     return build_schedule(screenplay, pages_per_day)
+
+
+# 배포용: 빌드한 화면(frontend/dist)이 있으면 같은 주소에서 띄운다 (Docker 이미지에서 STATIC_DIR 지정)
+_static = os.getenv("STATIC_DIR")
+if _static and Path(_static).is_dir():
+    app.mount("/", StaticFiles(directory=_static, html=True), name="web")
