@@ -5,19 +5,30 @@ const PW_KEY = 'scriptboard:password'
 export const getPassword = () => localStorage.getItem(PW_KEY) ?? ''
 export const setPassword = (pw: string) => localStorage.setItem(PW_KEY, pw)
 
+// 자기 Anthropic API 키로 쓰는 사람: 이 브라우저에만 저장하고, 요청마다 서버로 보내 그 호출에만 쓴다
+const KEY_KEY = 'scriptboard:apikey'
+export const getUserKey = () => localStorage.getItem(KEY_KEY) ?? ''
+export const setUserKey = (k: string) => localStorage.setItem(KEY_KEY, k.trim())
+export const clearUserKey = () => localStorage.removeItem(KEY_KEY)
+export const looksLikeKey = (k: string) => k.trim().startsWith('sk-ant-')
+
 /** 비밀번호가 틀렸을 때 화면이 비밀번호 입력창을 다시 띄우도록 알린다 */
 export class AuthError extends Error {}
 
 function authHeaders(extra: Record<string, string> = {}): Record<string, string> {
+  const h = { ...extra }
   const pw = getPassword()
-  return pw ? { ...extra, 'X-App-Password': pw } : extra
+  if (pw) h['X-App-Password'] = pw
+  const key = getUserKey()
+  if (key) h['X-Anthropic-Key'] = key
+  return h
 }
 const JSON_HEADERS = () => authHeaders({ 'Content-Type': 'application/json' })
 
-export interface ServerConfig { password_required: boolean; llm_left_today: number | null }
+export interface ServerConfig { password_required: boolean; llm_left_today: number | null; user_key_allowed?: boolean }
 
 export async function getConfig(): Promise<ServerConfig> {
-  if (DEMO) return { password_required: false, llm_left_today: null }
+  if (DEMO) return { password_required: false, llm_left_today: null, user_key_allowed: false }
   const r = await fetch('/api/config')
   if (!r.ok) return { password_required: false, llm_left_today: null }
   return r.json()

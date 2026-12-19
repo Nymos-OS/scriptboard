@@ -4,6 +4,10 @@
   APP_PASSWORD          설정하면 /api/* 요청에 X-App-Password 헤더가 맞아야 한다
   DAILY_LLM_LIMIT       하루(한국 시간) AI 호출 횟수 한도. 0 또는 미설정이면 무제한
   MAX_BREAKDOWN_SCENES  브레이크다운 한 번에 보낼 수 있는 씬 수. 0 또는 미설정이면 무제한
+  ALLOW_USER_KEY        기본 켜짐. X-Anthropic-Key 헤더로 자기 API 키를 보낸 요청은
+                        비밀번호와 한도 없이 그 키로 호출한다. "0"이면 끔
+
+사용자 키는 그 요청에만 쓰고 저장하거나 로그에 남기지 않는다.
 """
 
 from __future__ import annotations
@@ -28,6 +32,18 @@ def _int_env(name: str) -> int:
         return max(0, int(os.getenv(name, "0")))
     except ValueError:
         return 0
+
+
+def user_key_allowed() -> bool:
+    return os.getenv("ALLOW_USER_KEY", "1") != "0"
+
+
+def user_key(given: str | None) -> str | None:
+    """요청 헤더의 사용자 API 키. 허용 안 되거나 형식이 아니면 None."""
+    key = (given or "").strip()
+    if not user_key_allowed() or not key.startswith("sk-ant-") or len(key) > 300:
+        return None
+    return key
 
 
 def password() -> str:

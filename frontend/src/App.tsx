@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { AuthError, checkPassword, getAnalysis, getConfig, getPassword, getShotList, parseScript, runBreakdown, setPassword, type ServerConfig } from './api'
+import { AuthError, checkPassword, clearUserKey, getAnalysis, getConfig, getPassword, getShotList, getUserKey, looksLikeKey, parseScript, runBreakdown, setPassword, setUserKey, type ServerConfig } from './api'
 import { ShotListView } from './Storyboard'
 import Dashboard from './Dashboard'
 import ScheduleView from './ScheduleView'
@@ -32,12 +32,14 @@ export default function App() {
   const started = useRef(false)
   const [cfg, setCfg] = useState<ServerConfig | null>(null)
   const [needPw, setNeedPw] = useState(false)
+  const [ownKey, setOwnKey] = useState(() => !DEMO && !!getUserKey())
 
   // 공개 서버면 비밀번호부터 확인한다
   useEffect(() => {
     getConfig().then(async (c) => {
       setCfg(c)
-      if (c.password_required && !(getPassword() && (await checkPassword(getPassword())))) setNeedPw(true)
+      if (!c.user_key_allowed && getUserKey()) { clearUserKey(); setOwnKey(false) }
+      if (c.password_required && !(c.user_key_allowed && getUserKey()) && !(getPassword() && (await checkPassword(getPassword())))) setNeedPw(true)
     }).catch(() => {})
   }, [])
 
@@ -160,7 +162,7 @@ export default function App() {
   const hasBreakdown = sp?.scenes.some((s) => s.breakdown) ?? false
 
   if (needPw) {
-    return <PasswordGate onOk={() => { setNeedPw(false); setError(null); refreshQuota() }} />
+    return <PasswordGate allowKey={!!cfg?.user_key_allowed} onOk={() => { setNeedPw(false); setError(null); setOwnKey(!!getUserKey()); refreshQuota() }} />
   }
   const baseName = (fileName ?? 'script').replace(/\.[^.]+$/, '')
 
@@ -230,7 +232,15 @@ export default function App() {
               </button>
             </div>
           </section>
-          {cfg?.llm_left_today != null && (
+          {ownKey ? (
+            <p className="muted small key-note">
+              내 API 키로 쓰는 중이에요. 비용은 내 Anthropic 계정으로 나가요.{' '}
+              <button className="linkish" onClick={() => {
+                clearUserKey(); setOwnKey(false)
+                if (cfg?.password_required && !getPassword()) setNeedPw(true)
+              }}>키 지우기</button>
+            </p>
+          ) : cfg?.llm_left_today != null && (
             <p className="muted small">이 서버의 오늘 남은 AI 사용: {cfg.llm_left_today}번 (브레이크다운 1번, 샷리스트 씬당 1번)</p>
           )}
           {saveWarn && <p className="muted small">시나리오가 커서 브라우저 자동 저장이 안 돼요. 💾 프로젝트 저장으로 파일에 남겨 주세요.</p>}
@@ -296,27 +306,58 @@ function Tags({ items, loading }: { items: string[] | undefined; loading: boolea
   return <>{items.map((t, i) => <span key={i} className="tag">{t}</span>)}</>
 }
 
-function PasswordGate({ onOk }: { onOk: () => void }) {
+function PasswordGate({ onOk, allowKey }: { onOk: () => void; allowKey: boolean }) {
+  const [mode, setMode] = useState<'key' | 'pw'>(allowKey ? 'key' : 'pw')
   const [pw, setPw] = useState('')
+  const [key, setKey] = useState('')
   const [bad, setBad] = useState(false)
   const [busy, setBusy] = useState(false)
   async function submit(e: React.FormEvent) {
     e.preventDefault()
+    if (mode === 'key') {
+      if (!looksLikeKey(key)) { setBad(true); return }
+      setUserKey(key)
+      onOk()
+      return
+    }
     setBusy(true)
     const ok = await checkPassword(pw)
     setBusy(false)
     if (ok) { setPassword(pw); onOk() } else setBad(true)
   }
+  const swap = (m: 'key' | 'pw') => { setMode(m); setBad(false) }
   return (
     <div className="app">
       <form className="gate" onSubmit={submit}>
         <div className="clapper" aria-hidden="true" />
         <h1>SCRIPTBOARD</h1>
-        <p className="muted">초대받은 분만 쓸 수 있어요. 받은 비밀번호를 입력해 주세요.</p>
-        <input type="password" autoFocus value={pw} onChange={(e) => { setPw(e.target.value); setBad(false) }} placeholder="비밀번호" />
-        {bad && <div className="error">비밀번호가 맞지 않아요</div>}
-        <button className="primary" disabled={!pw || busy}>{busy ? '확인 중…' : '들어가기'}</button>
-        <p className="muted small">비밀번호 없이 둘러보려면 <a href="https://nymos-os.github.io/scriptboard/">데모</a>를 써 주세요.</p>
+        {mode === 'key' ? (
+          <>
+            <p className="muted">내 Anthropic API 키를 넣으면 바로 쓸 수 있어요. AI 비용은 내 계정으로 나가요 (단편 한 편 브레이크다운에 몇 원 정도).</p>
+            <input type="password" autoFocus value={key} onChange={(e) => { setKey(e.target.value); setBad(false) }} placeholder="sk-ant-…" autoComplete="off" spellCheck={false} />
+            {bad && <div className="error">sk-ant- 로 시작하는 키를 넣어 주세요</div>}
+            <button className="primary" disabled={!key}>시작하기</button>
+            <p className="muted small">
+              키는 <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noreferrer">Anthropic Console</a>에서 만들 수 있어요.
+              이 브라우저에만 저장되고, 서버는 AI를 부를 때만 쓰고 저장하지 않아요. 언제든 지울 수 있어요.
+            </p>
+            <p className="muted small">
+              초대 비밀번호가 있으면 <button type="button" className="linkish" onClick={() => swap('pw')}>비밀번호로 들어가기</button>
+              {' · '}그냥 둘러보려면 <a href="https://nymos-os.github.io/scriptboard/">데모</a>
+            </p>
+          </>
+        ) : (
+          <>
+            <p className="muted">초대받은 분은 받은 비밀번호를 입력해 주세요.</p>
+            <input type="password" autoFocus value={pw} onChange={(e) => { setPw(e.target.value); setBad(false) }} placeholder="비밀번호" />
+            {bad && <div className="error">비밀번호가 맞지 않아요</div>}
+            <button className="primary" disabled={!pw || busy}>{busy ? '확인 중…' : '들어가기'}</button>
+            <p className="muted small">
+              {allowKey && <><button type="button" className="linkish" onClick={() => swap('key')}>내 API 키로 쓰기</button>{' · '}</>}
+              비밀번호 없이 둘러보려면 <a href="https://nymos-os.github.io/scriptboard/">데모</a>
+            </p>
+          </>
+        )}
       </form>
     </div>
   )

@@ -42,7 +42,8 @@ async def require_password(request: Request, call_next):
     # 공개 배포에서 APP_PASSWORD 를 설정하면 API는 비밀번호가 있어야 쓸 수 있다
     path = request.url.path
     if path.startswith("/api/") and path not in guard.OPEN_PATHS and request.method != "OPTIONS":
-        if not guard.password_ok(request.headers.get("x-app-password")):
+        own_key = guard.user_key(request.headers.get("x-anthropic-key"))
+        if not own_key and not guard.password_ok(request.headers.get("x-app-password")):
             return JSONResponse({"detail": "비밀번호가 맞지 않아요"}, status_code=401)
     return await call_next(request)
 
@@ -68,7 +69,11 @@ def health() -> dict[str, str]:
 @app.get("/api/config")
 def config() -> dict:
     """화면이 처음 뜰 때 묻는 서버 설정: 비밀번호 필요 여부, 오늘 남은 AI 호출 수."""
-    return {"password_required": bool(guard.password()), "llm_left_today": guard.llm_left()}
+    return {
+        "password_required": bool(guard.password()),
+        "llm_left_today": guard.llm_left(),
+        "user_key_allowed": guard.user_key_allowed(),
+    }
 
 
 @app.post("/api/parse", response_model=Screenplay)
@@ -87,42 +92,54 @@ async def parse(
     return parse_screenplay(_decode(data), fmt)
 
 
-def _call_llm(fn, *args):
-    """LLM 호출 에러를 사용자에게 보여줄 메시지로 바꾼다. 하루 한도도 여기서 센다."""
+def _call_llm(request: Request, fn, *args):
+    """LLM 호출. 사용자가 자기 키를 보냈으면 그 키로, 한도 없이 부른다.
+    아니면 서버 키로 부르고 하루 한도를 센다 (실패하면 돌려준다)."""
+    own_key = guard.user_key(request.headers.get("x-anthropic-key"))
+    if own_key:
+        client = anthropic.Anthropic(api_key=own_key)
+        return _llm_errors(fn, *args, client=client, own_key=True)
     guard.take_llm_call()
     try:
-        return fn(*args)
+        return _llm_errors(fn, *args)
     except BaseException:
         guard.refund_llm_call()
         raise
 
 
-def _llm_errors(fn, *args):
+def _llm_errors(fn, *args, client: anthropic.Anthropic | None = None, own_key: bool = False):
     try:
-        return fn(*args)
+        return fn(*args, client=client) if client else fn(*args)
     except BreakdownError as e:
         raise HTTPException(502, str(e)) from e
     except anthropic.AuthenticationError as e:
+        if own_key:
+            raise HTTPException(400, "입력한 API 키가 맞지 않아요. Anthropic Console에서 키를 다시 확인해 주세요") from e
         raise HTTPException(500, "ANTHROPIC_API_KEY를 확인해 주세요") from e
+    except anthropic.PermissionDeniedError as e:
+        raise HTTPException(400 if own_key else 502, "이 API 키로는 이 모델을 쓸 수 없어요") from e
     except anthropic.RateLimitError as e:
         raise HTTPException(429, "요청이 너무 많아요. 잠시 후 다시 시도해 주세요") from e
     except anthropic.APIStatusError as e:
+        if own_key and e.status_code == 400 and "credit" in str(e).lower():
+            raise HTTPException(400, "API 크레딧이 부족해요. Anthropic Console의 Billing에서 충전해 주세요") from e
         raise HTTPException(502, f"LLM 호출 실패 ({e.status_code})") from e
     except anthropic.APIConnectionError as e:
         raise HTTPException(502, "LLM 서버에 연결하지 못했어요") from e
 
 
 @app.post("/api/breakdown", response_model=Screenplay)
-def breakdown(screenplay: Screenplay) -> Screenplay:
+def breakdown(screenplay: Screenplay, request: Request) -> Screenplay:
     """/api/parse 결과를 그대로 보내면 씬마다 breakdown을 채워서 돌려준다."""
-    guard.check_scene_count(len(screenplay.scenes))
-    return _call_llm(_llm_errors, extract_breakdown, screenplay)
+    if not guard.user_key(request.headers.get("x-anthropic-key")):
+        guard.check_scene_count(len(screenplay.scenes))  # 자기 키면 씬 수 한도 없음
+    return _call_llm(request, extract_breakdown, screenplay)
 
 
 @app.post("/api/shotlist", response_model=ShotList)
-def shotlist(scene: Scene) -> ShotList:
+def shotlist(scene: Scene, request: Request) -> ShotList:
     """씬 하나의 샷리스트 (샷 사이즈, 앵글, 렌즈, 카메라 무빙)."""
-    return _call_llm(_llm_errors, make_shotlist, scene)
+    return _call_llm(request, make_shotlist, scene)
 
 
 @app.post("/api/analysis", response_model=Analysis)
