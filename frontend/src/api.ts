@@ -4,6 +4,7 @@ import type { Analysis, Scene, Schedule, Screenplay, ShotList } from './types'
 const PW_KEY = 'scriptboard:password'
 export const getPassword = () => localStorage.getItem(PW_KEY) ?? ''
 export const setPassword = (pw: string) => localStorage.setItem(PW_KEY, pw)
+export const clearPassword = () => localStorage.removeItem(PW_KEY)
 
 // 자기 Anthropic API 키로 쓰는 사람: 이 브라우저에만 저장하고, 요청마다 서버로 보내 그 호출에만 쓴다
 const KEY_KEY = 'scriptboard:apikey'
@@ -43,7 +44,7 @@ export async function checkPassword(pw: string): Promise<boolean> {
     headers: { 'Content-Type': 'application/json', 'X-App-Password': pw },
     body: JSON.stringify({ format: 'korean', title: null, metadata: {}, scenes: [] }),
   })
-  return r.status !== 401
+  return r.ok
 }
 
 const DEMO_ONLY = '데모에서는 준비된 샘플 시나리오만 쓸 수 있어요. 내 시나리오는 로컬에서 실행해 주세요 (README 참고)'

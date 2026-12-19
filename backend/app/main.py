@@ -37,10 +37,24 @@ app.add_middleware(
 
 
 
+def _client_ip(request: Request) -> str | None:
+    # Vercel 등 프록시 뒤에서는 실제 방문자 IP가 헤더로 온다
+    for h in ("x-real-ip", "x-vercel-forwarded-for", "x-forwarded-for"):
+        v = request.headers.get(h)
+        if v:
+            return v.split(",")[0].strip()
+    return request.client.host if request.client else None
+
+
 @app.middleware("http")
 async def require_password(request: Request, call_next):
     # 공개 배포에서 APP_PASSWORD 를 설정하면 API는 비밀번호가 있어야 쓸 수 있다
     path = request.url.path
+    if path.startswith("/api/") and request.method != "OPTIONS":
+        try:
+            guard.note_password(guard.visitor_id(_client_ip(request)), request.headers.get("x-app-password"))
+        except HTTPException as e:
+            return JSONResponse({"detail": e.detail}, status_code=e.status_code)
     if path.startswith("/api/") and path not in guard.OPEN_PATHS and request.method != "OPTIONS":
         own_key = guard.user_key(request.headers.get("x-anthropic-key"))
         if guard.password_required() and not own_key and not guard.password_ok(request.headers.get("x-app-password")):
@@ -64,15 +78,6 @@ def _decode(data: bytes) -> str:
 @app.get("/api/health")
 def health() -> dict[str, str]:
     return {"status": "ok"}
-
-
-def _client_ip(request: Request) -> str | None:
-    # Vercel 등 프록시 뒤에서는 실제 방문자 IP가 헤더로 온다
-    for h in ("x-real-ip", "x-vercel-forwarded-for", "x-forwarded-for"):
-        v = request.headers.get(h)
-        if v:
-            return v.split(",")[0].strip()
-    return request.client.host if request.client else None
 
 
 def _visitor(request: Request) -> tuple[str, bool]:

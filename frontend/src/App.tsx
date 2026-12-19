@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { AuthError, KeyNeededError, checkPassword, clearUserKey, getAnalysis, getConfig, getPassword, getShotList, getUserKey, looksLikeKey, parseScript, runBreakdown, setPassword, setUserKey, type ServerConfig } from './api'
+import { AuthError, KeyNeededError, checkPassword, clearPassword, clearUserKey, getAnalysis, getConfig, getPassword, getShotList, getUserKey, looksLikeKey, parseScript, runBreakdown, setPassword, setUserKey, type ServerConfig } from './api'
 import { ShotListView } from './Storyboard'
 import Dashboard from './Dashboard'
 import ScheduleView from './ScheduleView'
@@ -40,7 +40,11 @@ export default function App() {
     getConfig().then(async (c) => {
       setCfg(c)
       if (!c.user_key_allowed && getUserKey()) { clearUserKey(); setOwnKey(false) }
-      if (c.password_required && !(c.user_key_allowed && getUserKey()) && !(getPassword() && (await checkPassword(getPassword())))) setNeedPw(true)
+      // 저장해 둔 비밀번호가 바뀌었으면 지운다 (틀린 비밀번호를 계속 보내면 서버가 막는다)
+      const pwOk = !!getPassword() && (await checkPassword(getPassword()))
+      if (getPassword() && !pwOk) clearPassword()
+      if (c.password_required && !(c.user_key_allowed && getUserKey()) && !pwOk) setNeedPw(true)
+      if (pwOk) setCfg(await getConfig())
     }).catch(() => {})
   }, [])
 

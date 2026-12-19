@@ -178,3 +178,17 @@ def test_redis_store(monkeypatch):
     assert client.post("/api/breakdown", json=SP, headers=h).status_code == 200
     assert client.post("/api/breakdown", json=SP, headers=h).status_code == 429
     assert list(data.values()) == [1]
+
+
+def test_password_guessing_is_locked_out(monkeypatch):
+    monkeypatch.setenv("APP_PASSWORD", "film")
+    monkeypatch.setenv("TRIAL_PER_VISITOR", "1")
+    h = {"X-Real-IP": "6.6.6.6"}
+    for i in range(guard.MAX_PW_FAILS):
+        assert client.get("/api/config", headers={**h, "X-App-Password": f"guess{i}"}).status_code == 200
+    r = client.get("/api/config", headers={**h, "X-App-Password": "film"})
+    assert r.status_code == 429  # 맞혀도 그날은 막힌다
+    assert client.get("/api/config", headers=h).status_code == 200  # 비밀번호 없이 체험은 된다
+    # 다른 방문자는 상관없다
+    other = client.get("/api/config", headers={"X-Real-IP": "7.7.7.7", "X-App-Password": "film"}).json()
+    assert other["trial"] is False

@@ -142,9 +142,32 @@ def password_required() -> bool:
     return bool(password()) and not trial_per_visitor()
 
 
+MAX_PW_FAILS = 10  # 방문자 한 명이 하루에 틀릴 수 있는 비밀번호 횟수
+
+
+def _fail_key(vid: str) -> str:
+    return f"pwfail:{_today()}:{vid}"
+
+
+def locked_out(vid: str) -> bool:
+    return _safe(lambda: _store().get(_fail_key(vid)), 0) >= MAX_PW_FAILS
+
+
+def note_password(vid: str, given: str | None) -> None:
+    """비밀번호를 보낸 요청을 검사한다. 하루에 많이 틀리면 그날은 막는다 (무차별 대입 방지).
+    막힌 동안에는 맞는 비밀번호를 보내도 받지 않는다."""
+    if not password() or given is None:
+        return
+    if locked_out(vid):
+        raise HTTPException(429, "비밀번호를 너무 많이 틀렸어요. 내일 다시 시도해 주세요")
+    if not password_ok(given):
+        _safe(lambda: _store().incr(_fail_key(vid)), 0)
+
+
 def is_owner(given_password: str | None) -> bool:
-    """비밀번호를 설정했고 맞게 보낸 사람. 사람당 체험 한도를 받지 않는다."""
-    return bool(password()) and password_ok(given_password)
+    """비밀번호를 설정했고 맞게 보낸 사람. 사람당 체험 한도를 받지 않는다.
+    (note_password 를 먼저 거친 요청에만 쓴다)"""
+    return bool(password()) and given_password is not None and password_ok(given_password)
 
 
 def visitor_id(ip: str | None) -> str:
