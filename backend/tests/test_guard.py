@@ -12,7 +12,8 @@ SP = {"format": "korean", "title": None, "metadata": {}, "scenes": []}
 
 @pytest.fixture(autouse=True)
 def clean(monkeypatch):
-    for k in ("APP_PASSWORD", "DAILY_LLM_LIMIT", "MAX_BREAKDOWN_SCENES", "ALLOW_USER_KEY"):
+    for k in ("APP_PASSWORD", "DAILY_LLM_LIMIT", "MAX_BREAKDOWN_SCENES", "ALLOW_USER_KEY", "TRIAL_PER_VISITOR",
+              "UPSTASH_REDIS_REST_URL", "UPSTASH_REDIS_REST_TOKEN", "KV_REST_API_URL", "KV_REST_API_TOKEN"):
         monkeypatch.delenv(k, raising=False)
     guard.reset()
     yield
@@ -21,7 +22,7 @@ def clean(monkeypatch):
 
 def test_open_by_default():
     assert client.get("/api/config").json() == {
-        "password_required": False, "llm_left_today": None, "user_key_allowed": True,
+        "password_required": False, "trial": False, "llm_left_today": None, "user_key_allowed": True,
     }
     assert client.post("/api/analysis", json=SP).status_code == 200
 
@@ -37,7 +38,7 @@ def test_password(monkeypatch):
 
 def test_daily_limit_and_refund(monkeypatch):
     monkeypatch.setenv("DAILY_LLM_LIMIT", "2")
-    monkeypatch.setattr(main, "extract_breakdown", lambda sp: sp)
+    monkeypatch.setattr(main, "extract_breakdown", lambda sp, client=None: sp)
     assert client.post("/api/breakdown", json=SP).status_code == 200
     assert client.get("/api/config").json()["llm_left_today"] == 1
 
@@ -48,15 +49,15 @@ def test_daily_limit_and_refund(monkeypatch):
         client.post("/api/breakdown", json=SP)
     assert client.get("/api/config").json()["llm_left_today"] == 1  # 실패한 호출은 돌려받는다
 
-    monkeypatch.setattr(main, "extract_breakdown", lambda sp: sp)
+    monkeypatch.setattr(main, "extract_breakdown", lambda sp, client=None: sp)
     assert client.post("/api/breakdown", json=SP).status_code == 200
     r = client.post("/api/breakdown", json=SP)
-    assert r.status_code == 429 and "한도" in r.json()["detail"]
+    assert r.status_code == 429 and r.json()["detail"]["code"] == "server_limit"
 
 
 def test_scene_cap(monkeypatch):
     monkeypatch.setenv("MAX_BREAKDOWN_SCENES", "1")
-    monkeypatch.setattr(main, "extract_breakdown", lambda sp: sp)
+    monkeypatch.setattr(main, "extract_breakdown", lambda sp, client=None: sp)
     scene = {"index": 0, "number": "1", "heading": "S#1", "int_ext": "INT", "location": "a", "sub_location": None,
              "time_of_day": "DAY", "time_raw": None, "characters": [], "elements": [], "start_line": 0, "end_line": 0,
              "breakdown": None}
@@ -109,3 +110,71 @@ def test_bad_user_key_message(monkeypatch):
     monkeypatch.setattr(main, "extract_breakdown", denied)
     r = client.post("/api/breakdown", json=SP, headers=KEY)
     assert r.status_code == 400 and "API 키" in r.json()["detail"]
+
+
+def test_trial_opens_site_and_counts_per_visitor(monkeypatch):
+    monkeypatch.setenv("APP_PASSWORD", "film")
+    monkeypatch.setenv("TRIAL_PER_VISITOR", "2")
+    monkeypatch.setenv("DAILY_LLM_LIMIT", "3")
+    monkeypatch.setattr(main, "extract_breakdown", lambda sp, client=None: sp)
+    a = {"X-Real-IP": "1.1.1.1"}
+    b = {"X-Real-IP": "2.2.2.2"}
+    cfg = client.get("/api/config", headers=a).json()
+    assert cfg["password_required"] is False and cfg["trial"] is True and cfg["llm_left_today"] == 2
+    assert client.post("/api/analysis", json=SP, headers=a).status_code == 200  # 비밀번호 없이 들어온다
+
+    assert client.post("/api/breakdown", json=SP, headers=a).status_code == 200
+    assert client.post("/api/breakdown", json=SP, headers=a).status_code == 200
+    r = client.post("/api/breakdown", json=SP, headers=a)
+    assert r.status_code == 429 and r.json()["detail"]["code"] == "trial_used"
+    assert client.get("/api/config", headers=a).json()["llm_left_today"] == 0
+
+    # 다른 방문자는 따로 세지만 전체 한도(3)에 걸린다
+    assert client.get("/api/config", headers=b).json()["llm_left_today"] == 1
+    assert client.post("/api/breakdown", json=SP, headers=b).status_code == 200
+    r = client.post("/api/breakdown", json=SP, headers=b)
+    assert r.status_code == 429 and r.json()["detail"]["code"] == "server_limit"
+    assert client.get("/api/config", headers=b).json()["llm_left_today"] == 0  # 거절된 호출은 안 센다
+
+    # 자기 키는 상관없다
+    assert client.post("/api/breakdown", json=SP, headers={**a, **KEY}).status_code == 200
+
+
+def test_owner_skips_trial(monkeypatch):
+    monkeypatch.setenv("APP_PASSWORD", "film")
+    monkeypatch.setenv("TRIAL_PER_VISITOR", "1")
+    monkeypatch.setattr(main, "extract_breakdown", lambda sp, client=None: sp)
+    owner = {"X-Real-IP": "1.1.1.1", "X-App-Password": "film"}
+    assert client.get("/api/config", headers=owner).json()["trial"] is False
+    for _ in range(3):
+        assert client.post("/api/breakdown", json=SP, headers=owner).status_code == 200
+
+
+def test_redis_store(monkeypatch):
+    """Upstash REST 형식으로 부르는지 (가짜 서버)."""
+    import httpx
+
+    from app import guard as g
+    data: dict[str, int] = {}
+
+    def fake_post(url, headers=None, json=None, timeout=None):
+        assert url == "https://redis.example/pipeline" and headers["Authorization"] == "Bearer tok"
+        out = []
+        for cmd in json:
+            if cmd[0] == "GET":
+                out.append({"result": str(data[cmd[1]]) if cmd[1] in data else None})
+            elif cmd[0] == "INCRBY":
+                data[cmd[1]] = data.get(cmd[1], 0) + int(cmd[2])
+                out.append({"result": data[cmd[1]]})
+            else:
+                out.append({"result": 1})
+        return httpx.Response(200, json=out, request=httpx.Request("POST", url))
+    monkeypatch.setattr(g.httpx, "post", fake_post)
+    monkeypatch.setenv("KV_REST_API_URL", "https://redis.example")
+    monkeypatch.setenv("KV_REST_API_TOKEN", "tok")
+    monkeypatch.setenv("TRIAL_PER_VISITOR", "1")
+    monkeypatch.setattr(main, "extract_breakdown", lambda sp, client=None: sp)
+    h = {"X-Real-IP": "9.9.9.9"}
+    assert client.post("/api/breakdown", json=SP, headers=h).status_code == 200
+    assert client.post("/api/breakdown", json=SP, headers=h).status_code == 429
+    assert list(data.values()) == [1]

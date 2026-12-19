@@ -14,6 +14,8 @@ export const looksLikeKey = (k: string) => k.trim().startsWith('sk-ant-')
 
 /** 비밀번호가 틀렸을 때 화면이 비밀번호 입력창을 다시 띄우도록 알린다 */
 export class AuthError extends Error {}
+/** 무료 체험이나 서버 한도를 다 써서, 자기 키를 넣어야 계속 쓸 수 있을 때 */
+export class KeyNeededError extends Error {}
 
 function authHeaders(extra: Record<string, string> = {}): Record<string, string> {
   const h = { ...extra }
@@ -25,10 +27,10 @@ function authHeaders(extra: Record<string, string> = {}): Record<string, string>
 }
 const JSON_HEADERS = () => authHeaders({ 'Content-Type': 'application/json' })
 
-export interface ServerConfig { password_required: boolean; llm_left_today: number | null; user_key_allowed?: boolean }
+export interface ServerConfig { password_required: boolean; trial?: boolean; llm_left_today: number | null; user_key_allowed?: boolean }
 
 export async function getConfig(): Promise<ServerConfig> {
-  if (DEMO) return { password_required: false, llm_left_today: null, user_key_allowed: false }
+  if (DEMO) return { password_required: false, trial: false, llm_left_today: null, user_key_allowed: false }
   const r = await fetch('/api/config')
   if (!r.ok) return { password_required: false, llm_left_today: null }
   return r.json()
@@ -48,6 +50,11 @@ const DEMO_ONLY = '데모에서는 준비된 샘플 시나리오만 쓸 수 있�
 
 async function handle<T>(res: Response): Promise<T> {
   if (res.status === 401) throw new AuthError('비밀번호를 다시 입력해 주세요')
+  if (res.status === 429) {
+    const body = await res.clone().json().catch(() => null)
+    const d = body?.detail
+    if (d && typeof d === 'object' && (d.code === 'trial_used' || d.code === 'server_limit')) throw new KeyNeededError(d.message)
+  }
   if (!res.ok) {
     let msg = `서버 오류 (${res.status})`
     try {

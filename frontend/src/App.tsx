@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { AuthError, checkPassword, clearUserKey, getAnalysis, getConfig, getPassword, getShotList, getUserKey, looksLikeKey, parseScript, runBreakdown, setPassword, setUserKey, type ServerConfig } from './api'
+import { AuthError, KeyNeededError, checkPassword, clearUserKey, getAnalysis, getConfig, getPassword, getShotList, getUserKey, looksLikeKey, parseScript, runBreakdown, setPassword, setUserKey, type ServerConfig } from './api'
 import { ShotListView } from './Storyboard'
 import Dashboard from './Dashboard'
 import ScheduleView from './ScheduleView'
@@ -33,6 +33,7 @@ export default function App() {
   const [cfg, setCfg] = useState<ServerConfig | null>(null)
   const [needPw, setNeedPw] = useState(false)
   const [ownKey, setOwnKey] = useState(() => !DEMO && !!getUserKey())
+  const [askKey, setAskKey] = useState<string | null>(null)
 
   // 공개 서버면 비밀번호부터 확인한다
   useEffect(() => {
@@ -45,6 +46,7 @@ export default function App() {
 
   function fail(e: unknown) {
     if (e instanceof AuthError) setNeedPw(true)
+    if (e instanceof KeyNeededError && cfg?.user_key_allowed) { setAskKey((e as Error).message); refreshQuota(); return }
     setError((e as Error).message)
   }
   const refreshQuota = () => { getConfig().then(setCfg).catch(() => {}) }
@@ -241,7 +243,17 @@ export default function App() {
               }}>키 지우기</button>
             </p>
           ) : cfg?.llm_left_today != null && (
-            <p className="muted small">이 서버의 오늘 남은 AI 사용: {cfg.llm_left_today}번 (브레이크다운 1번, 샷리스트 씬당 1번)</p>
+            <p className="muted small key-note">
+              {cfg.trial ? '무료 체험' : '이 서버'}: 오늘 AI {cfg.llm_left_today}번 남았어요 (브레이크다운 1번, 샷리스트 씬당 1번).
+              {cfg.user_key_allowed && <>{' '}<button className="linkish" onClick={() => setAskKey('')}>내 API 키로 한도 없이 쓰기</button></>}
+            </p>
+          )}
+          {askKey !== null && (
+            <KeyPrompt
+              reason={askKey}
+              onCancel={() => setAskKey(null)}
+              onOk={() => { setAskKey(null); setOwnKey(true); setError(null) }}
+            />
           )}
           {saveWarn && <p className="muted small">시나리오가 커서 브라우저 자동 저장이 안 돼요. 💾 프로젝트 저장으로 파일에 남겨 주세요.</p>}
 
@@ -306,6 +318,46 @@ function Tags({ items, loading }: { items: string[] | undefined; loading: boolea
   return <>{items.map((t, i) => <span key={i} className="tag">{t}</span>)}</>
 }
 
+function KeyFields({ value, onChange, bad }: { value: string; onChange: (v: string) => void; bad: boolean }) {
+  return (
+    <>
+      <input type="password" autoFocus value={value} onChange={(e) => onChange(e.target.value)} placeholder="sk-ant-…" autoComplete="off" spellCheck={false} />
+      {bad && <div className="error">sk-ant- 로 시작하는 키를 넣어 주세요</div>}
+    </>
+  )
+}
+
+const KEY_HELP = (
+  <p className="muted small">
+    키는 <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noreferrer">Anthropic Console</a>에서 만들 수 있어요.
+    이 브라우저에만 저장되고, 서버는 AI를 부를 때만 쓰고 저장하지 않아요. 언제든 지울 수 있어요.
+  </p>
+)
+
+function KeyPrompt({ reason, onOk, onCancel }: { reason: string; onOk: () => void; onCancel: () => void }) {
+  const [key, setKey] = useState('')
+  const [bad, setBad] = useState(false)
+  function submit(e: React.FormEvent) {
+    e.preventDefault()
+    if (!looksLikeKey(key)) { setBad(true); return }
+    setUserKey(key)
+    onOk()
+  }
+  return (
+    <form className="gate key-prompt" onSubmit={submit}>
+      <h3>내 API 키로 계속하기</h3>
+      {reason && <p className="notice">{reason}</p>}
+      <p className="muted">내 Anthropic API 키를 넣으면 횟수 제한 없이 쓸 수 있어요. 비용은 내 계정으로 나가요 (단편 한 편 브레이크다운에 몇 원 정도).</p>
+      <KeyFields value={key} onChange={(v) => { setKey(v); setBad(false) }} bad={bad} />
+      <div className="row">
+        <button className="primary" disabled={!key}>키 저장하고 계속</button>
+        <button type="button" className="linkish" onClick={onCancel}>닫기</button>
+      </div>
+      {KEY_HELP}
+    </form>
+  )
+}
+
 function PasswordGate({ onOk, allowKey }: { onOk: () => void; allowKey: boolean }) {
   const [mode, setMode] = useState<'key' | 'pw'>(allowKey ? 'key' : 'pw')
   const [pw, setPw] = useState('')
@@ -334,13 +386,9 @@ function PasswordGate({ onOk, allowKey }: { onOk: () => void; allowKey: boolean 
         {mode === 'key' ? (
           <>
             <p className="muted">내 Anthropic API 키를 넣으면 바로 쓸 수 있어요. AI 비용은 내 계정으로 나가요 (단편 한 편 브레이크다운에 몇 원 정도).</p>
-            <input type="password" autoFocus value={key} onChange={(e) => { setKey(e.target.value); setBad(false) }} placeholder="sk-ant-…" autoComplete="off" spellCheck={false} />
-            {bad && <div className="error">sk-ant- 로 시작하는 키를 넣어 주세요</div>}
+            <KeyFields value={key} onChange={(v) => { setKey(v); setBad(false) }} bad={bad} />
             <button className="primary" disabled={!key}>시작하기</button>
-            <p className="muted small">
-              키는 <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noreferrer">Anthropic Console</a>에서 만들 수 있어요.
-              이 브라우저에만 저장되고, 서버는 AI를 부를 때만 쓰고 저장하지 않아요. 언제든 지울 수 있어요.
-            </p>
+            {KEY_HELP}
             <p className="muted small">
               초대 비밀번호가 있으면 <button type="button" className="linkish" onClick={() => swap('pw')}>비밀번호로 들어가기</button>
               {' · '}그냥 둘러보려면 <a href="https://nymos-os.github.io/scriptboard/">데모</a>

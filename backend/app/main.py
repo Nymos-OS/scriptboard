@@ -43,7 +43,7 @@ async def require_password(request: Request, call_next):
     path = request.url.path
     if path.startswith("/api/") and path not in guard.OPEN_PATHS and request.method != "OPTIONS":
         own_key = guard.user_key(request.headers.get("x-anthropic-key"))
-        if not own_key and not guard.password_ok(request.headers.get("x-app-password")):
+        if guard.password_required() and not own_key and not guard.password_ok(request.headers.get("x-app-password")):
             return JSONResponse({"detail": "비밀번호가 맞지 않아요"}, status_code=401)
     return await call_next(request)
 
@@ -66,12 +66,27 @@ def health() -> dict[str, str]:
     return {"status": "ok"}
 
 
+def _client_ip(request: Request) -> str | None:
+    # Vercel 등 프록시 뒤에서는 실제 방문자 IP가 헤더로 온다
+    for h in ("x-real-ip", "x-vercel-forwarded-for", "x-forwarded-for"):
+        v = request.headers.get(h)
+        if v:
+            return v.split(",")[0].strip()
+    return request.client.host if request.client else None
+
+
+def _visitor(request: Request) -> tuple[str, bool]:
+    return guard.visitor_id(_client_ip(request)), guard.is_owner(request.headers.get("x-app-password"))
+
+
 @app.get("/api/config")
-def config() -> dict:
-    """화면이 처음 뜰 때 묻는 서버 설정: 비밀번호 필요 여부, 오늘 남은 AI 호출 수."""
+def config(request: Request) -> dict:
+    """화면이 처음 뜰 때 묻는 서버 설정: 비밀번호 필요 여부, 이 방문자가 오늘 더 쓸 수 있는 AI 호출 수."""
+    vid, owner = _visitor(request)
     return {
-        "password_required": bool(guard.password()),
-        "llm_left_today": guard.llm_left(),
+        "password_required": guard.password_required(),
+        "trial": bool(guard.trial_per_visitor()) and not owner,
+        "llm_left_today": guard.trial_left(vid, owner),
         "user_key_allowed": guard.user_key_allowed(),
     }
 
@@ -99,11 +114,12 @@ def _call_llm(request: Request, fn, *args):
     if own_key:
         client = anthropic.Anthropic(api_key=own_key)
         return _llm_errors(fn, *args, client=client, own_key=True)
-    guard.take_llm_call()
+    vid, owner = _visitor(request)
+    taken = guard.take_llm_call(vid, owner)
     try:
         return _llm_errors(fn, *args)
     except BaseException:
-        guard.refund_llm_call()
+        guard.refund_llm_call(taken)
         raise
 
 
