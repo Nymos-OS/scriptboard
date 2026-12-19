@@ -45,7 +45,7 @@ Fountain(영어권 표준), 한국어 시나리오 형식(`S#1. 카페 / 낮`), 
 
 **콜시트**: 촬영일 하루치 순서, 출연 배우, 준비물, 부서별 메모를 한 장으로. 브라우저 인쇄로 PDF 저장.
 
-![콜시트](docs/images/callsheet.png)
+![콜시트](docs/images/call-sheet.png)
 
 ## 디자인
 
