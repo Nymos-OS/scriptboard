@@ -1,5 +1,7 @@
 # Scriptboard
 
+> **English:** [jump to the English summary](#english)
+
 **시나리오 한 편을 촬영 준비 서류로.** 영화 제작자를 위한 프리프로덕션 툴.
 
 ![Scriptboard](docs/images/breakdown.png)
@@ -54,7 +56,25 @@ Fountain(영어권 표준), 한국어 시나리오 형식(`S#1. 카페 / 낮`), 
 
 - 스트립보드 색(낮/밤 × 실내/실외)은 현장 관례를 그대로 따르고, 어두운 화면에서도 구분되게 왼쪽 색 띠를 더했다.
 - 차트 색은 어두운 배경 기준으로 명도·채도·색각이상 구분을 검사해서 골랐다.
-- 출력(PDF) 미리보기와 인쇄물은 흰 종이 그대로. 움직임 줄이기 설정을 켜면 그레인이 멈춘다.
+- 출력 문서(스케줄표, 콜시트, 샷리스트)는 흰 종이 위에 검은 헤더 띠와 주황·청록 포인트로, 인쇄해도 잉크를 많이 먹지 않게 했다. 움직임 줄이기 설정을 켜면 그레인이 멈춘다.
+
+
+## English
+
+**Scriptboard turns a screenplay into pre-production paperwork.** It is an AI-assisted pre-production tool for filmmakers, indie and student productions, assistant directors and line producers.
+
+Upload a screenplay (Fountain, Korean screenplay format, or a text PDF) and Scriptboard:
+
+- **parses** it into scenes (INT/EXT, DAY/NIGHT, location, characters, page eighths)
+- generates a **script breakdown** with Claude (props, wardrobe, makeup, vehicles, SFX, extras, animals, department notes) that you can edit
+- shows **script analysis**: tension curve, dialogue per character, location and day/night split
+- builds a **shooting schedule** (stripboard, day-out-of-days / DOOD report) that groups locations and cuts actor hold days, with drag-and-drop strips
+- writes a **shot list** with a schematic **storyboard** (shot size, angle, lens, camera movement)
+- exports a **call sheet**, shooting schedule and shot list as **PDF**, plus CSV and project files
+
+Try the [demo](https://nymos-os.github.io/scriptboard/) in the browser with no install and no API key. Stack: FastAPI, Pydantic, pdfplumber, Anthropic Claude API, React, TypeScript, Vite, deployed on Vercel.
+
+Keywords: screenplay breakdown software, script breakdown, shooting schedule, stripboard, call sheet generator, shot list, storyboard, film pre-production, filmmaking tool, Fountain screenplay parser.
 
 ## 구조
 
