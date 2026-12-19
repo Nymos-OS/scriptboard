@@ -14,5 +14,5 @@ COPY backend/app ./app
 COPY --from=web /web/dist ./static
 ENV STATIC_DIR=/app/static PYTHONUNBUFFERED=1
 EXPOSE 8000
-# Render 등은 PORT 환경변수로 포트를 알려준다
+# 호스팅이 PORT 환경변수로 포트를 알려주면 그걸 쓴다
 CMD ["sh", "-c", "uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000}"]

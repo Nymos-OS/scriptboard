@@ -50,7 +50,8 @@ backend/
 frontend/              React + Vite 화면 (차트는 라이브러리 없이 SVG)
 demo/                  데모용 창작 시나리오와 미리 만든 AI 결과
 .github/workflows/     CI(테스트, 빌드) + GitHub Pages 데모 배포
-Dockerfile, render.yaml 실제 서비스 배포 (화면 + 백엔드)
+vercel.json            실제 서비스 배포 (Vercel Services: 화면 + 백엔드)
+Dockerfile             다른 곳에 올릴 때 쓰는 이미지
 docs/ROADMAP.md        단계별 계획
 ```
 
@@ -89,26 +90,30 @@ http://localhost:5173 에서 시나리오 파일을 올리고 **브레이크다�
 데모 데이터는 `backend`에서 `python -m scripts.build_demo`로 다시 만들고,
 `--llm`을 붙이면 Claude API로 브레이크다운과 샷리스트를 새로 뽑는다 (지금 들어 있는 건 직접 쓴 예시 결과).
 
-## 배포 (실제 서비스, Render)
+## 배포 (실제 서비스, Vercel)
 
-`Dockerfile` 하나로 화면과 백엔드를 같이 띄운다. 공개 서버라서 아래 보호 장치를 환경변수로 켠다.
+`vercel.json`의 [Vercel Services](https://vercel.com/docs/services)로 화면(`frontend/`)과 백엔드(`backend/`, FastAPI)를
+한 프로젝트, 한 주소에 올린다. `/api/*`는 백엔드로, 나머지는 화면으로 간다.
+
+1. [vercel.com](https://vercel.com) → **Add New → Project** → 이 저장소 Import (Root Directory는 비워둔다)
+2. **Environment Variables**에 아래 값을 넣고 **Deploy**
 
 | 환경변수 | 뜻 |
 |---|---|
-| `ANTHROPIC_API_KEY` | Claude API 키 (저장소에 넣지 말고 Render 대시보드에서 입력) |
+| `ANTHROPIC_API_KEY` | Claude API 키 |
+| `LLM_MODEL` | `claude-haiku-5-5` 추천 |
 | `APP_PASSWORD` | 설정하면 비밀번호를 아는 사람만 쓸 수 있다 |
 | `DAILY_LLM_LIMIT` | 하루 AI 호출 한도 (브레이크다운 1번 = 1, 샷리스트 1씬 = 1). 실패한 호출은 세지 않는다 |
 | `MAX_BREAKDOWN_SCENES` | 브레이크다운 한 번에 받을 최대 씬 수 |
-| `LLM_MODEL` | 기본 `claude-haiku-5-5` (render.yaml) |
 
-1. [Render](https://render.com)에 GitHub로 가입
-2. **New → Blueprint** → 이 저장소 선택 (`render.yaml`을 읽는다)
-3. `ANTHROPIC_API_KEY`, `APP_PASSWORD` 입력 → **Apply**
+주의할 점
+- Vercel 함수는 요청 크기가 4.5MB까지라서, 그보다 큰 PDF는 로컬에서 돌려야 한다.
+- 함수는 한 번에 최대 300초 (Hobby). 190씬 장편 브레이크다운이 1~2분이라 들어간다.
+- `DAILY_LLM_LIMIT`은 서버 메모리에 세는 거라 인스턴스가 여러 개 뜨면 느슨해진다.
+  확실한 상한은 [Claude Console](https://console.anthropic.com)의 월 사용 한도(spend limit)로 건다.
+- 서버는 시나리오를 저장하지 않는다 (작업 내용은 사용자 브라우저와 프로젝트 파일에만 남는다).
 
-main에 push하면 자동으로 다시 배포된다. 무료 플랜은 15분 동안 접속이 없으면 잠들어서, 첫 접속은 1분쯤 걸린다.
-서버는 시나리오를 저장하지 않는다 (작업 내용은 사용자 브라우저와 프로젝트 파일에만 남는다).
-
-로컬에서 이미지 확인: `docker build -t scriptboard .` → `docker run -p 8000:8000 --env-file backend/.env scriptboard`
+`Dockerfile`로 다른 곳(Render, Fly.io 등)에 올릴 수도 있다: `docker build -t scriptboard .` → `docker run -p 8000:8000 --env-file backend/.env scriptboard`
 
 ## 지원하는 한국어 형식
 

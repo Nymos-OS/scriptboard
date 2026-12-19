@@ -44,6 +44,7 @@ async function handle<T>(res: Response): Promise<T> {
       if ((res.status === 502 || res.status === 504) && !(await res.clone().text())) {
         throw new Error('backend-down')
       }
+      if (res.status === 413) msg = '파일이나 요청이 너무 커요 (배포 서버는 4.5MB까지 받아요). 로컬에서 실행하거나 파일을 나눠 주세요'
       const body = await res.json()
       if (typeof body.detail === 'string') msg = body.detail
     } catch (e) {
