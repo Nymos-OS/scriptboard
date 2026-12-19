@@ -1,8 +1,12 @@
 # Scriptboard
 
+**시나리오 한 편을 촬영 준비 서류로.** 영화 제작자를 위한 프리프로덕션 툴.
+
+![Scriptboard](docs/images/breakdown.png)
+
 [![CI](https://github.com/Nymos-OS/scriptboard/actions/workflows/ci.yml/badge.svg)](https://github.com/Nymos-OS/scriptboard/actions/workflows/ci.yml)
 
-영화 제작자를 위한 프리프로덕션 툴. 시나리오를 올리면 씬 단위 데이터로 바꾸고,
+시나리오를 올리면 씬 단위 데이터로 바꾸고,
 그 위에서 브레이크다운, 분석, 촬영 스케줄, 샷리스트·콘티, 콜시트까지 만든다.
 
 Fountain(영어권 표준), 한국어 시나리오 형식(`S#1. 카페 / 낮`), 텍스트가 든 시나리오 PDF를 지원한다.
@@ -25,11 +29,32 @@ Fountain(영어권 표준), 한국어 시나리오 형식(`S#1. 카페 / 낮`), 
 | **출력** | 촬영 스케줄표, 일일촬영계획표(콜시트), 샷리스트를 PDF로 (브라우저 인쇄) |
 | **저장** | 브라우저 자동 저장 + 프로젝트 파일(`.scriptboard.json`) 저장/열기, CSV 내보내기 |
 
-![브레이크다운 표](docs/images/breakdown.png)
+## 화면
+
+**분석**: 긴장도 곡선에서 절정 구간을 찾고, 누르면 그 씬으로 이동한다.
+
 ![분석 대시보드](docs/images/analysis.png)
+
+**촬영 스케줄**: 같은 장소를 몰아 찍고 배우 대기일을 줄인 초안. 스트립을 끌어 옮기면 출연표가 다시 계산된다.
+
 ![촬영 스케줄](docs/images/schedule.png)
+
+**샷리스트 + 콘티**: 샷 사이즈·앵글·무빙으로 프레임 구도를 그린다.
+
 ![샷리스트와 콘티](docs/images/shotlist.png)
+
+**콜시트**: 촬영일 하루치 순서, 출연 배우, 준비물, 부서별 메모를 한 장으로. 브라우저 인쇄로 PDF 저장.
+
 ![콜시트](docs/images/callsheet.png)
+
+## 디자인
+
+밤 기차역의 영화 스틸에서 가져온 톤. 깊은 검정 바탕에 청록 안개, 나트륨 가로등 주황, 네온 빨강을 포인트로 쓰고,
+시네마스코프 레터박스 헤더와 옅은 필름 그레인을 얹었다.
+
+- 스트립보드 색(낮/밤 × 실내/실외)은 현장 관례를 그대로 따르고, 어두운 화면에서도 구분되게 왼쪽 색 띠를 더했다.
+- 차트 색은 어두운 배경 기준으로 명도·채도·색각이상 구분을 검사해서 골랐다.
+- 출력(PDF) 미리보기와 인쇄물은 흰 종이 그대로. 움직임 줄이기 설정을 켜면 그레인이 멈춘다.
 
 ## 구조
 
@@ -49,7 +74,7 @@ backend/
     main.py            FastAPI 서버
   scripts/build_demo.py  데모 데이터 만들기
   tests/               pytest + 샘플 시나리오
-frontend/              React + Vite 화면 (차트는 라이브러리 없이 SVG)
+frontend/              React + Vite 화면 (차트는 라이브러리 없이 SVG, 글꼴은 번들)
 demo/                  데모용 창작 시나리오와 미리 만든 AI 결과
 .github/workflows/     CI(테스트, 빌드) + GitHub Pages 데모 배포
 vercel.json            실제 서비스 배포 (Vercel Services: 화면 + 백엔드)
