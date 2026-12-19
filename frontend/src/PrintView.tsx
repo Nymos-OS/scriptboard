@@ -3,14 +3,16 @@
 import { useState } from 'react'
 import { Frame, SHOT_LABELS } from './Storyboard'
 import { BREAKDOWN_COLS, INT_EXT_LABEL, TIME_LABEL, stripClass } from './labels'
+import { MARK_LABEL, dayProgress, shotKey, shotNumbers, type OnSet } from './onset'
 import type { Schedule, Screenplay, ShotList } from './types'
 
-type Doc = 'schedule' | 'callsheet' | 'shots'
+type Doc = 'schedule' | 'callsheet' | 'shots' | 'report'
 
-export default function PrintView({ sp, schedule, shots, onGoSchedule }: {
+export default function PrintView({ sp, schedule, shots, onset, onGoSchedule }: {
   sp: Screenplay
   schedule: Schedule | null
   shots: Record<number, ShotList>
+  onset: OnSet
   onGoSchedule: () => void
 }) {
   const [doc, setDoc] = useState<Doc>('schedule')
@@ -30,10 +32,11 @@ export default function PrintView({ sp, schedule, shots, onGoSchedule }: {
           <button className={doc === 'schedule' ? 'on' : ''} onClick={() => setDoc('schedule')}>촬영 스케줄표</button>
           <button className={doc === 'callsheet' ? 'on' : ''} onClick={() => setDoc('callsheet')}>일일촬영계획표 (콜시트)</button>
           <button className={doc === 'shots' ? 'on' : ''} onClick={() => setDoc('shots')}>샷리스트 + 콘티</button>
+          <button className={doc === 'report' ? 'on' : ''} onClick={() => setDoc('report')}>스크립터 일지</button>
         </div>
         <div className="print-fields">
           <label>작품명 <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="제목" /></label>
-          {doc === 'callsheet' && schedule && (
+          {(doc === 'callsheet' || doc === 'report') && schedule && (
             <>
               <label>촬영일
                 <select value={day} onChange={(e) => setDay(Number(e.target.value))}>
@@ -41,8 +44,8 @@ export default function PrintView({ sp, schedule, shots, onGoSchedule }: {
                 </select>
               </label>
               <label>날짜 <input type="date" value={date} onChange={(e) => setDate(e.target.value)} /></label>
-              <label>집합 시간 <input type="time" value={call} onChange={(e) => setCall(e.target.value)} /></label>
-              <label className="grow">공지 <input value={memo} onChange={(e) => setMemo(e.target.value)} placeholder="예: 우천 시 S#5 실내 대체" /></label>
+              {doc === 'callsheet' && <label>집합 시간 <input type="time" value={call} onChange={(e) => setCall(e.target.value)} /></label>}
+              {doc === 'callsheet' && <label className="grow">공지 <input value={memo} onChange={(e) => setMemo(e.target.value)} placeholder="예: 우천 시 S#5 실내 대체" /></label>}
             </>
           )}
           <button className="primary" disabled={needsSchedule || (doc === 'shots' && shotScenes.length === 0)} onClick={() => window.print()}>
@@ -56,6 +59,8 @@ export default function PrintView({ sp, schedule, shots, onGoSchedule }: {
         <div className="empty no-print">먼저 <a href="#" onClick={(e) => { e.preventDefault(); onGoSchedule() }}>촬영 스케줄</a> 탭에서 스케줄을 짜 주세요.</div>
       ) : doc === 'schedule' ? (
         <SchedulePrint title={title} sch={schedule!} />
+      ) : doc === 'report' ? (
+        <ScriptReport title={title} sp={sp} sch={schedule!} shots={shots} onset={onset} day={Math.min(day, schedule!.total_days)} date={date} />
       ) : doc === 'callsheet' ? (
         <CallSheet title={title} sp={sp} sch={schedule!} day={Math.min(day, schedule!.total_days)} date={date} call={call} memo={memo} />
       ) : shotScenes.length === 0 ? (
@@ -224,6 +229,64 @@ function ShotsPrint({ title, scenes, shots }: { title: string; scenes: Screenpla
               </tbody>
             </table>
           </section>
+        )
+      })}
+    </div>
+  )
+}
+
+/** 스크립터 일지: 현장 모드에서 남긴 테이크·OK컷·메모·씬 시각 */
+function ScriptReport({ title, sp, sch, shots, onset, day, date }: {
+  title: string; sp: Screenplay; sch: Schedule; shots: Record<number, ShotList>; onset: OnSet; day: number; date: string
+}) {
+  const d = sch.days[day - 1]
+  const prog = dayProgress(sch, d.day, shots, onset)
+  const scenes = new Map(sp.scenes.map((s) => [s.index, s]))
+  const dateText = date ? new Date(date + 'T00:00').toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric', weekday: 'short' }) : '날짜 미정'
+  return (
+    <div className="paper">
+      <DocHead title={title} kind="스크립터 일지" en="SCRIPT SUPERVISOR REPORT" extra={`${d.day}일차 · ${dateText}`} />
+      <div className="cs-top">
+        <div><span>진행</span><b>샷 {prog.shotsDone}/{prog.shotsTotal}</b></div>
+        <div><span>씬</span><b>{prog.scenesDone}/{prog.scenesTotal}</b></div>
+        <div><span>테이크</span><b>{prog.takes}</b></div>
+        <div><span>분량</span><b>{d.pages}쪽</b></div>
+      </div>
+      {d.strips.map((st) => {
+        const scene = scenes.get(st.index)
+        const log = onset.scenes[st.index]
+        const list = shots[st.index]
+        return (
+          <div key={st.index} className="report-scene">
+            <h4>
+              S#{st.number ?? st.index + 1} {st.location}
+              <span className="muted"> · {INT_EXT_LABEL[st.int_ext]} · {scene?.time_raw ?? TIME_LABEL[st.time_of_day]}
+                {log?.start && ` · ${log.start}–${log.end ?? ''}`}</span>
+            </h4>
+            <table className="ptable report-table">
+              <thead><tr><th style={{ width: '9%' }}>샷</th><th style={{ width: '27%' }}>내용</th><th style={{ width: '30%' }}>테이크</th><th style={{ width: '9%' }}>OK</th><th>메모</th></tr></thead>
+              <tbody>
+                {shotNumbers(st.index, shots).map((n) => {
+                  const sl = onset.shots[shotKey(st.index, n)]
+                  const shot = list?.shots.find((x) => x.shot === n)
+                  const oks = (sl?.takes ?? []).filter((t) => t.mark === 'ok').map((t) => `T${t.n}`)
+                  return (
+                    <tr key={n} className={sl?.done ? '' : 'not-done'}>
+                      <td>{shot ? `#${n} ${shot.size}` : '씬 전체'}</td>
+                      <td className="small">{shot?.description ?? ''}</td>
+                      <td className="takes-cell">
+                        {(sl?.takes ?? []).map((t) => <span key={t.n} className={`ptake ${t.mark}`}>T{t.n} {MARK_LABEL[t.mark]}</span>)}
+                        {!sl?.takes.length && <span className="muted">{sl?.done ? '완료' : '미촬영'}</span>}
+                      </td>
+                      <td><b>{oks.join(', ') || '-'}</b></td>
+                      <td className="small">{sl?.note ?? ''}</td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+            {log?.note && <p className="small report-note">씬 메모: {log.note}</p>}
+          </div>
         )
       })}
     </div>

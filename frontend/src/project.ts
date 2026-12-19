@@ -1,4 +1,5 @@
 // 프로젝트 저장/불러오기: 파싱 결과, 브레이크다운, 샷리스트, 스케줄을 한 JSON 파일로.
+import { parseOnSet, type OnSet } from './onset'
 import type { Schedule, Screenplay, ShotList } from './types'
 
 export interface Project {
@@ -11,6 +12,8 @@ export interface Project {
   schedule: Schedule | null
   pagesPerDay: number
   scheduleEdited: boolean
+  /** 현장 모드 기록 (테이크, OK컷, 메모) */
+  onset: OnSet
 }
 
 const KEY = 'scriptboard:last'
@@ -34,6 +37,7 @@ export function parseProject(text: string): Project {
     app: 'scriptboard', version: 1, savedAt: p.savedAt ?? '', fileName: p.fileName ?? null,
     screenplay: p.screenplay, shots: p.shots ?? {}, schedule: p.schedule ?? null,
     pagesPerDay: p.pagesPerDay ?? 5, scheduleEdited: p.scheduleEdited ?? false,
+    onset: parseOnSet(p.onset),
   }
 }
 

@@ -1,17 +1,19 @@
 import { useEffect, useRef, useState } from 'react'
-import { AuthError, KeyNeededError, checkPassword, clearPassword, clearUserKey, getAnalysis, getConfig, getPassword, getShotList, getUserKey, looksLikeKey, parseScript, runBreakdown, setPassword, setUserKey, type ServerConfig } from './api'
+import { AuthError, KeyNeededError, getSchedule, checkPassword, clearPassword, clearUserKey, getAnalysis, getConfig, getPassword, getShotList, getUserKey, looksLikeKey, parseScript, runBreakdown, setPassword, setUserKey, type ServerConfig } from './api'
 import { ShotListView } from './Storyboard'
 import Dashboard from './Dashboard'
 import ScheduleView from './ScheduleView'
 import PrintView from './PrintView'
 import { downloadCsv } from './csv'
 import { downloadPrompts } from './prompts'
+import OnSetView from './OnSetView'
+import { EMPTY_ONSET, type OnSet } from './onset'
 import { DEMO, loadDemo } from './demo'
 import { BREAKDOWN_COLS, INT_EXT_LABEL, TIME_LABEL, stripClass, type ListKey } from './labels'
 import { autosave, clearAutosave, downloadProject, loadAutosave, makeProject, parseProject, type Project } from './project'
 import type { Analysis, Breakdown, Scene, Schedule, Screenplay, ShotList } from './types'
 
-type Tab = 'table' | 'analysis' | 'schedule' | 'print'
+type Tab = 'table' | 'analysis' | 'schedule' | 'onset' | 'print'
 
 
 export default function App() {
@@ -28,6 +30,7 @@ export default function App() {
   const [schedule, setSchedule] = useState<Schedule | null>(null)
   const [perDay, setPerDay] = useState(DEMO ? 2 : 5)
   const [schedEdited, setSchedEdited] = useState(false)
+  const [onset, setOnset] = useState<OnSet>(EMPTY_ONSET)
   const [resume, setResume] = useState<Project | null>(() => (DEMO ? null : loadAutosave()))
   const [saveWarn, setSaveWarn] = useState(false)
   const started = useRef(false)
@@ -75,10 +78,10 @@ export default function App() {
     }, 500)
     return () => clearTimeout(t)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sp, shots, schedule, perDay, schedEdited, fileName])
+  }, [sp, shots, schedule, perDay, schedEdited, fileName, onset])
 
   function currentProject(): Project {
-    return makeProject({ fileName, screenplay: sp!, shots, schedule, pagesPerDay: perDay, scheduleEdited: schedEdited })
+    return makeProject({ fileName, screenplay: sp!, shots, schedule, pagesPerDay: perDay, scheduleEdited: schedEdited, onset })
   }
 
   function openProject(p: Project) {
@@ -88,6 +91,7 @@ export default function App() {
     setSchedule(p.schedule)
     setPerDay(p.pagesPerDay)
     setSchedEdited(p.scheduleEdited)
+    setOnset(p.onset)
     setOpen(null)
     setResume(null)
     setError(null)
@@ -139,6 +143,7 @@ export default function App() {
     setFileName(file.name)
     setOpen(null)
     setShots({})
+    setOnset(EMPTY_ONSET)
     setSchedule(null)
     setSchedEdited(false)
     setResume(null)
@@ -282,13 +287,17 @@ export default function App() {
             <button className={tab === 'table' ? 'on' : ''} onClick={() => setTab('table')}>브레이크다운 표</button>
             <button className={tab === 'analysis' ? 'on' : ''} onClick={() => setTab('analysis')}>분석</button>
             <button className={tab === 'schedule' ? 'on' : ''} onClick={() => setTab('schedule')}>촬영 스케줄</button>
+            <button className={tab === 'onset' ? 'on' : ''} onClick={() => setTab('onset')}>🎬 현장</button>
             <button className={tab === 'print' ? 'on' : ''} onClick={() => setTab('print')}>출력 (PDF)</button>
           </div>
 
           {tab === 'print' ? (
             <div className="print-host">
-              <PrintView sp={sp} schedule={schedule} shots={shots} onGoSchedule={() => setTab('schedule')} />
+              <PrintView sp={sp} schedule={schedule} shots={shots} onset={onset} onGoSchedule={() => setTab('schedule')} />
             </div>
+          ) : tab === 'onset' ? (
+            <OnSetView sp={sp} sch={schedule} shots={shots} onset={onset} onChange={setOnset} onGoSchedule={() => setTab('schedule')}
+              onMakeSchedule={async () => { try { setSchedule(await getSchedule(sp, perDay)); setSchedEdited(false) } catch (e) { fail(e) } }} />
           ) : tab === 'schedule' ? (
             <ScheduleView sp={sp} sch={schedule} edited={schedEdited} perDay={perDay} onPickScene={pickScene}
               onChange={(sc, pd, ed) => { setSchedule(sc); setPerDay(pd); setSchedEdited(ed) }} />

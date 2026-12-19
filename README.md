@@ -29,7 +29,8 @@ Fountain(영어권 표준), 한국어 시나리오 형식(`S#1. 카페 / 낮`), 
 | **촬영 스케줄** | 1/8쪽 단위 분량 추정, 장소 몰아 찍기, 배우 대기일 최소화. 배우 출연표(DOOD)와 스트립보드, 스트립 드래그로 직접 조정 |
 | **샷리스트 + 콘티** | 씬 하나를 Claude에 보내 샷 사이즈·앵글·렌즈·무빙·길이를 받고, 그 정보로 구도 도식을 SVG로 그린다 |
 | **AI 영상 프롬프트** | 샷마다 카메라 값(사이즈·앵글·무빙·렌즈)과 영어 장면 묘사를 묶어 Higgsfield, Veo, Kling, Runway 등에 바로 붙여넣는 프롬프트로. 공통 스타일, 인물 외형, @인물 태그 설정. 샷별 복사, 씬 전체 복사, `.txt` 저장 |
-| **출력** | 촬영 스케줄표, 일일촬영계획표(콜시트), 샷리스트를 PDF로 (브라우저 인쇄) |
+| **현장 모드** | 촬영 당일 폰으로 그날 씬·샷을 순서대로. 테이크마다 NG/킵/OK, 지금 찍을 샷 표시, 씬 시작·끝 시각, 샷·씬 메모, 진행률. 끝나면 스크립터 일지로 출력 |
+| **출력** | 촬영 스케줄표, 일일촬영계획표(콜시트), 샷리스트, 스크립터 일지를 PDF로 (브라우저 인쇄) |
 | **저장** | 브라우저 자동 저장 + 프로젝트 파일(`.scriptboard.json`) 저장/열기, CSV 내보내기 |
 
 ## 화면
@@ -72,6 +73,7 @@ Upload a screenplay (Fountain, Korean screenplay format, or a text PDF) and Scri
 - builds a **shooting schedule** (stripboard, day-out-of-days / DOOD report) that groups locations and cuts actor hold days, with drag-and-drop strips
 - writes a **shot list** with a schematic **storyboard** (shot size, angle, lens, camera movement)
 - turns every shot into a ready-to-paste **AI video prompt** for Higgsfield, Veo, Kling or Runway (camera spec + English scene description, shared style, character looks)
+- has an **on-set mode** for the shoot day: log takes (NG / keep / OK) per shot on a phone, scene start and end times, notes, and a **script supervisor report**
 - exports a **call sheet**, shooting schedule and shot list as **PDF**, plus CSV and project files
 
 Try the [demo](https://nymos-os.github.io/scriptboard/) in the browser with no install and no API key. Stack: FastAPI, Pydantic, pdfplumber, Anthropic Claude API, React, TypeScript, Vite, deployed on Vercel.
