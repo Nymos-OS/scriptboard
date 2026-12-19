@@ -166,8 +166,9 @@ export default function App() {
 
   return (
     <div className="app">
-      <header>
-        <h1>Scriptboard</h1>
+      <header className="marquee">
+        <div className="reel">PRE-PRODUCTION · REEL 01</div>
+        <h1>SCRIPTBOARD</h1>
         <p className="sub">시나리오를 올리면 브레이크다운, 분석, 촬영 스케줄, 샷리스트까지 만들어줘요</p>
       </header>
 
@@ -309,7 +310,8 @@ function PasswordGate({ onOk }: { onOk: () => void }) {
   return (
     <div className="app">
       <form className="gate" onSubmit={submit}>
-        <h1>Scriptboard</h1>
+        <div className="clapper" aria-hidden="true" />
+        <h1>SCRIPTBOARD</h1>
         <p className="muted">초대받은 분만 쓸 수 있어요. 받은 비밀번호를 입력해 주세요.</p>
         <input type="password" autoFocus value={pw} onChange={(e) => { setPw(e.target.value); setBad(false) }} placeholder="비밀번호" />
         {bad && <div className="error">비밀번호가 맞지 않아요</div>}
