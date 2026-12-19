@@ -7,6 +7,7 @@ import app.main as main
 from app import guard
 
 client = TestClient(main.app)
+CHROME = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36"
 SP = {"format": "korean", "title": None, "metadata": {}, "scenes": []}
 
 
@@ -24,7 +25,7 @@ def test_records_visits_and_ai_use(monkeypatch):
     monkeypatch.setenv("APP_PASSWORD", "film")
     monkeypatch.setenv("TRIAL_PER_VISITOR", "1")
     monkeypatch.setattr(main, "extract_breakdown", lambda sp, client=None: sp)
-    h = {"X-Real-IP": "203.0.113.7", "X-Vercel-IP-Country": "KR", "X-Vercel-IP-City": "Seoul"}
+    h = {"X-Real-IP": "203.0.113.7", "X-Vercel-IP-Country": "KR", "X-Vercel-IP-City": "Seoul", "User-Agent": CHROME}
     client.get("/api/config?visit=1", headers=h)
     client.get("/api/config", headers=h)  # 남은 횟수만 묻는 요청은 방문으로 안 센다
     client.post("/api/breakdown", json=SP, headers=h)
@@ -52,7 +53,16 @@ def test_failed_ai_call_is_not_recorded(monkeypatch):
 def test_can_be_turned_off(monkeypatch):
     monkeypatch.setenv("APP_PASSWORD", "film")
     monkeypatch.setenv("LOG_VISITORS", "0")
-    h = {"X-Real-IP": "203.0.113.9", "X-App-Password": "film"}
+    h = {"X-Real-IP": "203.0.113.9", "X-App-Password": "film", "User-Agent": CHROME}
     client.get("/api/config?visit=1", headers=h)
     r = client.get("/api/admin/visitors", headers=h).json()
     assert r["enabled"] is False and r["visitors"] == []
+
+
+def test_bots_are_not_recorded(monkeypatch):
+    monkeypatch.setenv("APP_PASSWORD", "film")
+    for ua in ("Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 HeadlessChrome/131.0 Safari/537.36",
+               "Mozilla/5.0 (compatible; Googlebot/2.1)", "vercel-screenshot/1.0", ""):
+        client.get("/api/config?visit=1", headers={"X-Real-IP": "54.183.149.156", "User-Agent": ua})
+    h = {"X-Real-IP": "1.2.3.4", "X-App-Password": "film"}
+    assert client.get("/api/admin/visitors", headers=h).json()["visitors"] == []

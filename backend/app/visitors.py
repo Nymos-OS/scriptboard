@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import time
 from datetime import datetime
 from urllib.parse import unquote
@@ -20,6 +21,17 @@ import httpx
 from . import guard
 
 INDEX = "visits"
+
+# 사람이 아닌 접속: 검색·미리보기 봇, 헤드리스 브라우저, 배포 확인 봇
+_BOT = re.compile(
+    r"bot|crawl|spider|slurp|headless|preview|vercel|lighthouse|pagespeed|facebookexternalhit|embedly|"
+    r"curl|wget|python-requests|httpx|go-http|node-fetch|axios|playwright|puppeteer|phantom",
+    re.I,
+)
+
+
+def is_bot(user_agent: str | None) -> bool:
+    return not user_agent or bool(_BOT.search(user_agent))
 
 
 def enabled() -> bool:
@@ -39,7 +51,7 @@ def _now_kst() -> str:
 
 def record(ip: str | None, headers, event: str, *, own_key: bool = False, owner: bool = False) -> None:
     """event: "visit" | "breakdown" | "shotlist". 실패해도 서비스는 계속 돈다."""
-    if not enabled() or not ip:
+    if not enabled() or not ip or is_bot(headers.get("user-agent")):
         return
     store = guard._store()
     key = f"visit:{ip}"
