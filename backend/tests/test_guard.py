@@ -192,3 +192,16 @@ def test_password_guessing_is_locked_out(monkeypatch):
     # 다른 방문자는 상관없다
     other = client.get("/api/config", headers={"X-Real-IP": "7.7.7.7", "X-App-Password": "film"}).json()
     assert other["trial"] is False
+
+
+def test_server_spend_limit_asks_for_key(monkeypatch):
+    import anthropic
+    import httpx
+
+    def broke(sp, client=None):
+        req = httpx.Request("POST", "https://api.anthropic.com/v1/messages")
+        raise anthropic.BadRequestError(
+            "You have reached your specified API usage limits.", response=httpx.Response(400, request=req), body=None)
+    monkeypatch.setattr(main, "extract_breakdown", broke)
+    r = client.post("/api/breakdown", json=SP)
+    assert r.status_code == 429 and r.json()["detail"]["code"] == "server_limit"

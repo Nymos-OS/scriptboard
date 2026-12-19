@@ -142,8 +142,15 @@ def _llm_errors(fn, *args, client: anthropic.Anthropic | None = None, own_key: b
     except anthropic.RateLimitError as e:
         raise HTTPException(429, "요청이 너무 많아요. 잠시 후 다시 시도해 주세요") from e
     except anthropic.APIStatusError as e:
-        if own_key and e.status_code == 400 and "credit" in str(e).lower():
+        msg = str(e).lower()
+        out_of_money = e.status_code == 400 and ("credit" in msg or "usage limit" in msg)
+        if own_key and out_of_money:
             raise HTTPException(400, "API 크레딧이 부족해요. Anthropic Console의 Billing에서 충전해 주세요") from e
+        if out_of_money:  # 서버 키의 월 사용 한도나 크레딧이 다 됐다: 자기 키를 넣으면 계속 쓸 수 있다
+            raise HTTPException(429, {
+                "code": "server_limit",
+                "message": "이번 달 이 서버의 무료 AI 사용량이 다 찼어요. 내 API 키를 넣으면 바로 쓸 수 있어요",
+            }) from e
         raise HTTPException(502, f"LLM 호출 실패 ({e.status_code})") from e
     except anthropic.APIConnectionError as e:
         raise HTTPException(502, "LLM 서버에 연결하지 못했어요") from e
