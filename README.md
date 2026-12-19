@@ -28,6 +28,7 @@ Fountain(영어권 표준), 한국어 시나리오 형식(`S#1. 카페 / 낮`), 
 | **분석** | 긴장도 감정 곡선(25/50/75% 구조선, 절정 표시), 인물별 대사량, 장소·낮밤·실내외 분포 |
 | **촬영 스케줄** | 1/8쪽 단위 분량 추정, 장소 몰아 찍기, 배우 대기일 최소화. 배우 출연표(DOOD)와 스트립보드, 스트립 드래그로 직접 조정 |
 | **샷리스트 + 콘티** | 씬 하나를 Claude에 보내 샷 사이즈·앵글·렌즈·무빙·길이를 받고, 그 정보로 구도 도식을 SVG로 그린다 |
+| **AI 영상 프롬프트** | 샷마다 카메라 값(사이즈·앵글·무빙·렌즈)과 영어 장면 묘사를 묶어 Higgsfield, Veo, Kling, Runway 등에 바로 붙여넣는 프롬프트로. 공통 스타일, 인물 외형, @인물 태그 설정. 샷별 복사, 씬 전체 복사, `.txt` 저장 |
 | **출력** | 촬영 스케줄표, 일일촬영계획표(콜시트), 샷리스트를 PDF로 (브라우저 인쇄) |
 | **저장** | 브라우저 자동 저장 + 프로젝트 파일(`.scriptboard.json`) 저장/열기, CSV 내보내기 |
 
@@ -70,11 +71,12 @@ Upload a screenplay (Fountain, Korean screenplay format, or a text PDF) and Scri
 - shows **script analysis**: tension curve, dialogue per character, location and day/night split
 - builds a **shooting schedule** (stripboard, day-out-of-days / DOOD report) that groups locations and cuts actor hold days, with drag-and-drop strips
 - writes a **shot list** with a schematic **storyboard** (shot size, angle, lens, camera movement)
+- turns every shot into a ready-to-paste **AI video prompt** for Higgsfield, Veo, Kling or Runway (camera spec + English scene description, shared style, character looks)
 - exports a **call sheet**, shooting schedule and shot list as **PDF**, plus CSV and project files
 
 Try the [demo](https://nymos-os.github.io/scriptboard/) in the browser with no install and no API key. Stack: FastAPI, Pydantic, pdfplumber, Anthropic Claude API, React, TypeScript, Vite, deployed on Vercel.
 
-Keywords: screenplay breakdown software, script breakdown, shooting schedule, stripboard, call sheet generator, shot list, storyboard, film pre-production, filmmaking tool, Fountain screenplay parser.
+Keywords: AI filmmaking, AI video prompt generator, screenplay breakdown software, script breakdown, shooting schedule, stripboard, call sheet generator, shot list, storyboard, film pre-production, filmmaking tool, Fountain screenplay parser.
 
 ## 구조
 

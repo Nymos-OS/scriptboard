@@ -518,3 +518,21 @@ header.marquee .sub { font-weight: 500; letter-spacing: -0.01em; }
 .key-prompt .notice { margin: 0; padding: 8px 12px; border-left: 3px solid var(--amber); background: rgba(242, 169, 59, .08); }
 .key-prompt .row { display: flex; gap: 14px; align-items: center; }
 .key-prompt .row .primary { flex: 0 0 auto; padding: 10px 16px; }
+
+/* AI 영상 프롬프트 */
+.shot-view { margin: 6px 0 12px; }
+.prompts { display: flex; flex-direction: column; gap: 10px; }
+.prompts > p { margin: 0; }
+.prompt-opts, .prompt-looks { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: flex-end; }
+.prompt-opts label, .prompt-looks label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); }
+.prompt-opts label.grow { flex: 1 1 420px; }
+.prompt-looks label { flex: 1 1 260px; }
+.prompt-opts label.check { flex-direction: row; align-items: center; gap: 6px; padding-bottom: 8px; }
+.prompts input:not([type=checkbox]) { font: inherit; font-size: 13px; padding: 7px 10px; border-radius: 6px; border: 1px solid var(--line); background: rgba(0, 0, 0, .35); color: var(--ink); }
+.prompt-all { display: flex; justify-content: flex-end; }
+.prompt-row { display: grid; grid-template-columns: 74px 1fr auto; gap: 12px; align-items: start; padding: 10px 12px; border: 1px solid var(--line); border-left: 3px solid var(--teal); border-radius: 6px; background: rgba(0, 0, 0, .25); }
+.prompt-no { font-family: var(--display); font-size: 20px; color: var(--amber); display: flex; flex-direction: column; line-height: 1.1; }
+.prompt-no span { font-family: var(--sans); }
+.prompt-text { margin: 0; font-family: var(--sans); font-size: 13.5px; line-height: 1.55; color: var(--ink); user-select: text; }
+.prompts button.copy { font: inherit; font-size: 12px; padding: 5px 10px; border-radius: 6px; border: 1px solid var(--teal); background: transparent; color: var(--teal); cursor: pointer; white-space: nowrap; }
+.prompts button.copy:hover { background: rgba(63, 193, 176, .12); }

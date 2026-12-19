@@ -1,4 +1,6 @@
-import type { Angle, Movement, Shot, ShotList, ShotSize } from './types'
+import { useState } from 'react'
+import { PromptList } from './PromptView'
+import type { Angle, Movement, Scene, Shot, ShotList, ShotSize } from './types'
 
 const SIZE_LABEL: Record<ShotSize, string> = {
   EWS: '익스트림 와이드', WS: '와이드', MS: '미디엄', MCU: '미디엄 클로즈업', CU: '클로즈업', ECU: '익스트림 클로즈업', INSERT: '인서트',
@@ -90,11 +92,18 @@ export function Frame({ shot, cast }: { shot: Shot; cast: string[] }) {
   )
 }
 
-export function ShotListView({ list, cast }: { list: ShotList; cast: string[] }) {
+export function ShotListView({ list, scene }: { list: ShotList; scene: Scene }) {
+  const cast = scene.characters
   const total = list.shots.reduce((a, s) => a + s.seconds, 0)
+  const [view, setView] = useState<'board' | 'prompts'>('board')
   return (
     <div className="shotlist">
       <p className="approach"><b>촬영 컨셉</b> {list.approach} <span className="muted">· 샷 {list.shots.length}개 · 약 {Math.floor(total / 60)}분 {total % 60}초</span></p>
+      <div className="doc-seg shot-view">
+        <button className={view === 'board' ? 'on' : ''} onClick={() => setView('board')}>콘티</button>
+        <button className={view === 'prompts' ? 'on' : ''} onClick={() => setView('prompts')}>🎬 AI 영상 프롬프트</button>
+      </div>
+      {view === 'prompts' ? <PromptList list={list} scene={scene} /> : (
       <div className="frames">
         {list.shots.map((s) => (
           <div key={s.shot} className="shot-card">
@@ -108,6 +117,7 @@ export function ShotListView({ list, cast }: { list: ShotList; cast: string[] })
           </div>
         ))}
       </div>
+      )}
     </div>
   )
 }

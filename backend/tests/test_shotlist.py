@@ -2,14 +2,15 @@ from pathlib import Path
 from types import SimpleNamespace
 
 from app.parsers import parse_screenplay
-from app.shotlist import Shot, ShotList, _LLMShotList, make_shotlist
+from app.shotlist import Shot, ShotList, _LLMShot, _LLMShotList, make_shotlist
 
 SAMPLE = (Path(__file__).parent / "samples" / "korean_sample.txt").read_text(encoding="utf-8")
 
 
 def shot(n, size):
-    return Shot(shot=n, size=size, angle="eye", movement="static", lens_mm=35,
-                subjects=["지연"], description="d", covers="c", seconds=4)
+    return _LLMShot(shot=n, size=size, angle="eye", movement="static", lens_mm=35,
+                    subjects=["지연"], description="d", covers="c", seconds=4,
+                    video_prompt="지연 looks up at the marquee")
 
 
 class FakeMessages:
@@ -27,4 +28,16 @@ def test_make_shotlist_renumbers_and_keeps_scene_index():
     assert isinstance(sl, ShotList)
     assert sl.scene_index == 1
     assert [s.shot for s in sl.shots] == [1, 2]
+    assert sl.shots[0].video_prompt == "지연 looks up at the marquee"
+    assert type(sl.shots[0]) is Shot
     assert "S#2" in client.messages.kwargs["messages"][0]["content"]
+
+
+def test_old_shot_without_video_prompt_still_loads():
+    old = {"shot": 1, "size": "WS", "angle": "eye", "movement": "static", "lens_mm": 35,
+           "subjects": [], "description": "d", "covers": "", "seconds": 3}
+    assert Shot(**old).video_prompt == ""
+
+
+def test_llm_schema_requires_video_prompt():
+    assert "video_prompt" in _LLMShot.model_json_schema()["required"]

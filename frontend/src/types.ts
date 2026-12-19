@@ -79,6 +79,6 @@ export type Angle = 'eye' | 'high' | 'low' | 'overhead' | 'dutch'
 export type Movement = 'static' | 'pan' | 'tilt' | 'dolly_in' | 'dolly_out' | 'track' | 'handheld' | 'crane'
 export interface Shot {
   shot: number; size: ShotSize; angle: Angle; movement: Movement; lens_mm: number
-  subjects: string[]; description: string; covers: string; seconds: number
+  subjects: string[]; description: string; covers: string; seconds: number; video_prompt?: string
 }
 export interface ShotList { scene_index: number; approach: string; shots: Shot[] }

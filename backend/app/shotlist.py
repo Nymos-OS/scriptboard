@@ -54,6 +54,13 @@ class Shot(BaseModel):
     description: str          # 무엇을 어떻게 찍는지 한두 문장
     covers: str               # 이 샷이 담당하는 대사/지문 구간 (짧게 인용)
     seconds: int              # 예상 길이(초)
+    # AI 영상 생성 툴(Higgsfield, Veo, Kling 등)에 넣을 영어 장면 묘사. 카메라 값은 화면에서 붙인다.
+    # 예전에 만든 샷리스트에는 없을 수 있다
+    video_prompt: str = ""
+
+
+class _LLMShot(Shot):
+    video_prompt: str
 
 
 class ShotList(BaseModel):
@@ -64,7 +71,7 @@ class ShotList(BaseModel):
 
 class _LLMShotList(BaseModel):
     approach: str
-    shots: list[Shot]
+    shots: list[_LLMShot]
 
 
 SYSTEM_PROMPT = """너는 영화 촬영감독(DP)이다. 씬 하나를 받아 실제 촬영에 쓸 샷리스트를 만든다.
@@ -77,7 +84,12 @@ SYSTEM_PROMPT = """너는 영화 촬영감독(DP)이다. 씬 하나를 받아 �
 - lens_mm: 실제 쓰는 초점거리 (14~135)
 - subjects: 화면에 잡히는 인물 이름(시나리오 표기 그대로) 또는 소품
 - description, covers, approach는 시나리오와 같은 언어로 짧게 쓴다
-- seconds: 편집본에서 쓰일 예상 길이"""
+- seconds: 편집본에서 쓰일 예상 길이
+- video_prompt: 이 샷을 AI 영상 생성 모델에 넣을 **영어** 문장 (25~45단어).
+  화면에 보이는 것만 쓴다: 인물의 행동·표정·자세, 인물 사이 위치, 소품, 장소의 모습, 시간대와 빛, 분위기.
+  카메라 정보(샷 사이즈, 앵글, 무빙, 렌즈)는 쓰지 않는다 (따로 붙인다). 대사는 인용하지 않고 행동으로 묘사한다.
+  인물은 시나리오 표기 그대로(한글이면 한글) 쓴다. 예: "지연 stands on a wobbly ladder under the faded marquee, \
+squinting at the sign while 민수 steadies the ladder below, late afternoon sun, dusty air\"."""
 
 
 def make_shotlist(
@@ -100,5 +112,5 @@ def make_shotlist(
     if response.stop_reason == "max_tokens":
         raise BreakdownError("응답이 잘렸어요")
     parsed: _LLMShotList = response.parsed_output
-    shots = [s.model_copy(update={"shot": i}) for i, s in enumerate(parsed.shots, start=1)]
+    shots = [Shot(**{**s.model_dump(), "shot": i}) for i, s in enumerate(parsed.shots, start=1)]
     return ShotList(scene_index=scene.index, approach=parsed.approach, shots=shots)

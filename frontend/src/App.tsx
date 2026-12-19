@@ -5,6 +5,7 @@ import Dashboard from './Dashboard'
 import ScheduleView from './ScheduleView'
 import PrintView from './PrintView'
 import { downloadCsv } from './csv'
+import { downloadPrompts } from './prompts'
 import { DEMO, loadDemo } from './demo'
 import { BREAKDOWN_COLS, INT_EXT_LABEL, TIME_LABEL, stripClass, type ListKey } from './labels'
 import { autosave, clearAutosave, downloadProject, loadAutosave, makeProject, parseProject, type Project } from './project'
@@ -240,6 +241,14 @@ export default function App() {
               <button onClick={() => downloadCsv(sp.scenes, baseName)} disabled={sp.scenes.length === 0}>
                 CSV 내보내기
               </button>
+              {Object.keys(shots).length > 0 && (
+                <button
+                  onClick={() => downloadPrompts(sp.scenes.filter((x) => shots[x.index]).map((x) => ({ scene: x, list: shots[x.index] })), baseName)}
+                  title="샷리스트를 만든 씬들의 샷별 영어 프롬프트를 텍스트 파일로 저장해요. Higgsfield, Veo, Kling 등에 붙여넣어 쓰세요"
+                >
+                  🎬 영상 프롬프트 (.txt)
+                </button>
+              )}
               <button onClick={() => downloadProject(currentProject(), baseName)} title="브레이크다운, 샷리스트, 스케줄을 파일 하나로 저장해요. 나중에 업로드 칸에 넣으면 그대로 열려요">
                 💾 프로젝트 저장
               </button>
@@ -516,7 +525,7 @@ function SceneRow({ scene: s, open, onToggle, loading, shots, shotBusy, onMakeSh
               </button>
               {!shots && !shotBusy && <span className="muted small">{DEMO ? '데모에는 일부 씬만 준비돼 있어요' : '이 씬만 Claude에 보내요 (몇 초, 약 1원)'}</span>}
             </div>
-            {shots && <ShotListView list={shots} cast={s.characters} />}
+            {shots && <ShotListView list={shots} scene={s} />}
           </td>
         </tr>
       )}

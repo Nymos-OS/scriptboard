@@ -330,7 +330,8 @@
           ],
           "description": "간판에서 틸트 다운해 사다리 위 지연과 아래 민수를 한 프레임에 담는다.",
           "covers": "낡은 간판에 '폐관 D-3' 현수막",
-          "seconds": 8
+          "seconds": 8,
+          "video_prompt": "An old single-screen cinema facade with a faded marquee, a 'Closing in 3 days' banner hanging crooked; 지연 balances on a ladder fixing it while 민수 holds the ladder below, late afternoon sun, quiet street"
         },
         {
           "shot": 2,
@@ -343,7 +344,8 @@
           ],
           "description": "바람에 펄럭이는 현수막 글씨 인서트.",
           "covers": "현수막이 펄럭인다",
-          "seconds": 3
+          "seconds": 3,
+          "video_prompt": "A cloth banner reading 'Closing D-3' flaps in the wind against a weathered cinema sign, peeling paint, warm daylight"
         },
         {
           "shot": 3,
@@ -356,7 +358,8 @@
           ],
           "description": "사다리 위 지연 시점에서 내려다본 민수.",
           "covers": "누나, 그거 비뚤어졌어",
-          "seconds": 4
+          "seconds": 4,
+          "video_prompt": "민수 stands at the foot of a ladder looking up, one hand steadying it, squinting into the sun with a half-teasing expression"
         },
         {
           "shot": 4,
@@ -369,7 +372,8 @@
           ],
           "description": "올려다본 지연. 하늘을 배경으로.",
           "covers": "비뚤어진 게 우리 극장답지",
-          "seconds": 4
+          "seconds": 4,
+          "video_prompt": "지연 on top of the ladder looks down with a wry smile, hair moving in the wind, pale blue sky and the old marquee edge behind her"
         },
         {
           "shot": 5,
@@ -383,7 +387,8 @@
           ],
           "description": "반듯해진 현수막 아래 두 사람.",
           "covers": "현수막이 반듯해진다",
-          "seconds": 5
+          "seconds": 5,
+          "video_prompt": "The banner now hangs straight; 지연 and 민수 stand side by side beneath it, looking up at their work in silence, long afternoon shadows"
         }
       ]
     },
@@ -403,7 +408,8 @@
           ],
           "description": "난간에 앉은 두 사람 뒷모습과 멀리 깜빡이는 크레인 불빛.",
           "covers": "옥상 난간에 기대 앉은 지연과 민수",
-          "seconds": 8
+          "seconds": 8,
+          "video_prompt": "Two figures, 지연 and 민수, sit on the edge of a cinema rooftop seen from behind, city lights below and a red crane light blinking far away, cool night air"
         },
         {
           "shot": 2,
@@ -416,7 +422,8 @@
           ],
           "description": "캔커피를 건네는 손.",
           "covers": "캔커피 두 개를 꺼내 하나를 건넨다",
-          "seconds": 3
+          "seconds": 3,
+          "video_prompt": "A hand pulls two canned coffees from a jacket pocket and passes one across, rooftop at night, soft streetlight glow on the cans"
         },
         {
           "shot": 3,
@@ -430,7 +437,8 @@
           ],
           "description": "투샷으로 천천히 달리 인.",
           "covers": "영사기사는 관객을 한 번도 못 본다고",
-          "seconds": 12
+          "seconds": 12,
+          "video_prompt": "지연 and 민수 sit shoulder to shoulder on the rooftop ledge, talking quietly, cans in hand, sodium streetlight and teal night sky"
         },
         {
           "shot": 4,
@@ -443,7 +451,8 @@
           ],
           "description": "아버지 이야기에 미소 짓는 지연.",
           "covers": "그래서 좋다고 했지, 아빠는",
-          "seconds": 4
+          "seconds": 4,
+          "video_prompt": "지연 smiles softly while remembering her father, eyes glistening, warm amber light from below on one side of her face, night"
         },
         {
           "shot": 5,
@@ -456,7 +465,8 @@
           ],
           "description": "민수의 대답.",
           "covers": "뒤통수가 웃으면 알 수 있대",
-          "seconds": 4
+          "seconds": 4,
+          "video_prompt": "민수 answers with a small grin, looking out over the city, rooftop at night, gentle wind, blinking crane light reflected in his eyes"
         }
       ]
     },
@@ -475,7 +485,8 @@
           ],
           "description": "스크린 위치에서 크레인 다운하며 만석 객석 전체를 보여준다.",
           "covers": "만석의 객석",
-          "seconds": 10
+          "seconds": 10,
+          "video_prompt": "A packed old cinema auditorium from the screen side, every seat filled, projector beam cutting through dust, 순자 visible in row seven beside one empty seat"
         },
         {
           "shot": 2,
@@ -488,7 +499,8 @@
           ],
           "description": "7열 12번 빈자리와 그 옆 순자.",
           "covers": "빈자리에 표 한 장을 올려 둔다",
-          "seconds": 6
+          "seconds": 6,
+          "video_prompt": "Elderly 순자 sits beside an empty seat and places a single paper ticket on it, the glow of the screen flickering over the rows"
         },
         {
           "shot": 3,
@@ -501,7 +513,8 @@
           ],
           "description": "빈자리에 속삭이는 순자 얼굴에 스크린 빛이 일렁인다.",
           "covers": "영감, 시작한다",
-          "seconds": 5
+          "seconds": 5,
+          "video_prompt": "순자 leans toward the empty seat and whispers, her lined face lit by shifting light from the movie screen, tender and grieving"
         },
         {
           "shot": 4,
@@ -514,7 +527,8 @@
           ],
           "description": "화면이 끊기자 술렁이는 객석, 핸드헬드로 흔들림.",
           "covers": "화면이 탁 끊긴다",
-          "seconds": 5
+          "seconds": 5,
+          "video_prompt": "The picture suddenly cuts to black; the full audience stirs and murmurs in the dark, people turning toward the projection booth, restless shaky energy"
         }
       ]
     },
@@ -533,7 +547,8 @@
           ],
           "description": "땀범벅으로 롤을 거는 민수, 떨리는 손.",
           "covers": "다음 롤을 건다. 손이 떨린다",
-          "seconds": 6
+          "seconds": 6,
+          "video_prompt": "민수, drenched in sweat, threads the next film reel onto an old projector in a cramped booth, his hands trembling, hot work light and dust"
         },
         {
           "shot": 2,
@@ -546,7 +561,8 @@
           ],
           "description": "필름을 걸고 레버를 잡는 손 인서트.",
           "covers": "다음 롤을 건다",
-          "seconds": 3
+          "seconds": 3,
+          "video_prompt": "Close detail of hands threading 35mm film through the projector gate and gripping a worn metal lever, warm tungsten light"
         },
         {
           "shot": 3,
@@ -559,7 +575,8 @@
           ],
           "description": "영사실 창 너머 객석, 플래시가 하나둘 켜진다 (민수 시점).",
           "covers": "핸드폰 플래시를 켠다. 하나, 둘, 수십 개",
-          "seconds": 7
+          "seconds": 7,
+          "video_prompt": "Through the small booth window, the dark auditorium below fills with phone flashlights switching on one by one, then dozens, like stars"
         },
         {
           "shot": 4,
@@ -573,7 +590,8 @@
           ],
           "description": "창 앞에 나란히 선 두 사람, 플래시 빛이 얼굴에 비친다.",
           "covers": "다들 안 가네",
-          "seconds": 6
+          "seconds": 6,
+          "video_prompt": "지연 and 민수 stand side by side at the booth window, faces lit from below by hundreds of phone lights, moved and silent"
         },
         {
           "shot": 5,
@@ -586,7 +604,8 @@
           ],
           "description": "웃으며 레버를 올리는 민수.",
           "covers": "영사기 레버를 올린다",
-          "seconds": 5
+          "seconds": 5,
+          "video_prompt": "민수 smiles through exhaustion and pushes the projector lever up, the projector beam flaring to life beside him"
         }
       ]
     }
