@@ -168,7 +168,14 @@ export default function App() {
   const hasBreakdown = sp?.scenes.some((s) => s.breakdown) ?? false
 
   if (needPw) {
-    return <PasswordGate allowKey={!!cfg?.user_key_allowed} onOk={() => { setNeedPw(false); setError(null); setOwnKey(!!getUserKey()); refreshQuota() }} />
+    const optional = !cfg?.password_required
+    return (
+      <PasswordGate
+        allowKey={!!cfg?.user_key_allowed && !optional}
+        onOk={() => { setNeedPw(false); setError(null); setOwnKey(!!getUserKey()); refreshQuota() }}
+        onCancel={optional ? () => setNeedPw(false) : undefined}
+      />
+    )
   }
   const baseName = (fileName ?? 'script').replace(/\.[^.]+$/, '')
 
@@ -255,6 +262,7 @@ export default function App() {
           {askKey !== null && (
             <KeyPrompt
               reason={askKey}
+              onOwner={cfg?.trial ? () => { setAskKey(null); setNeedPw(true) } : undefined}
               onCancel={() => setAskKey(null)}
               onOk={() => { setAskKey(null); setOwnKey(true); setError(null) }}
             />
@@ -338,7 +346,7 @@ const KEY_HELP = (
   </p>
 )
 
-function KeyPrompt({ reason, onOk, onCancel }: { reason: string; onOk: () => void; onCancel: () => void }) {
+function KeyPrompt({ reason, onOk, onCancel, onOwner }: { reason: string; onOk: () => void; onCancel: () => void; onOwner?: () => void }) {
   const [key, setKey] = useState('')
   const [bad, setBad] = useState(false)
   function submit(e: React.FormEvent) {
@@ -358,11 +366,12 @@ function KeyPrompt({ reason, onOk, onCancel }: { reason: string; onOk: () => voi
         <button type="button" className="linkish" onClick={onCancel}>닫기</button>
       </div>
       {KEY_HELP}
+      {onOwner && <p className="muted small"><button type="button" className="linkish" onClick={onOwner}>운영자 비밀번호로 들어가기</button></p>}
     </form>
   )
 }
 
-function PasswordGate({ onOk, allowKey }: { onOk: () => void; allowKey: boolean }) {
+function PasswordGate({ onOk, allowKey, onCancel }: { onOk: () => void; allowKey: boolean; onCancel?: () => void }) {
   const [mode, setMode] = useState<'key' | 'pw'>(allowKey ? 'key' : 'pw')
   const [pw, setPw] = useState('')
   const [key, setKey] = useState('')
@@ -400,13 +409,15 @@ function PasswordGate({ onOk, allowKey }: { onOk: () => void; allowKey: boolean 
           </>
         ) : (
           <>
-            <p className="muted">초대받은 분은 받은 비밀번호를 입력해 주세요.</p>
+            <p className="muted">{onCancel ? '운영자 비밀번호를 입력하면 사람당 체험 한도 없이 써요.' : '초대받은 분은 받은 비밀번호를 입력해 주세요.'}</p>
             <input type="password" autoFocus value={pw} onChange={(e) => { setPw(e.target.value); setBad(false) }} placeholder="비밀번호" />
             {bad && <div className="error">비밀번호가 맞지 않아요</div>}
             <button className="primary" disabled={!pw || busy}>{busy ? '확인 중…' : '들어가기'}</button>
             <p className="muted small">
               {allowKey && <><button type="button" className="linkish" onClick={() => swap('key')}>내 API 키로 쓰기</button>{' · '}</>}
-              비밀번호 없이 둘러보려면 <a href="https://nymos-os.github.io/scriptboard/">데모</a>
+              {onCancel
+                ? <button type="button" className="linkish" onClick={onCancel}>무료 체험으로 돌아가기</button>
+                : <>비밀번호 없이 둘러보려면 <a href="https://nymos-os.github.io/scriptboard/">데모</a></>}
             </p>
           </>
         )}
